@@ -453,3 +453,23 @@ mark { background: rgba(255, 181, 71, .3); color: inherit; border-radius: 3px; p
 .prod-grid > *, .layout-grid > * { min-width: 0; }
 .pstep p, .calc-out td { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .calc-in { grid-template-columns: 1fr; } .zone b { font-size: 8.5px; } .zone .z-ic { font-size: 12px; } .zone i { font-size: 8.5px; padding: 0 4px; } .dock a { font-size: 8.5px; } .app-ico { width: 31px; height: 31px; font-size: 16px; } }
+
+/* Layout editor */
+.plan.editing { border-color: var(--amber); touch-action: none; }
+.plan.editing .zone { cursor: grab; user-select: none; touch-action: none; }
+.plan.editing .zone:active { cursor: grabbing; }
+.zone.sel { box-shadow: 0 0 0 2px var(--amber), 0 8px 20px rgba(0,0,0,.4); z-index: 2; }
+.z-rs { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--amber) 50%); border-bottom-right-radius: 7px; }
+.zone-edit { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,181,71,.4); background: rgba(255,181,71,.06); }
+.staff-edit { display: grid; grid-template-columns: 48px 112px minmax(0, 1fr) 34px; gap: 6px; align-items: center; }
+.staff-edit input, .staff-edit select { height: 34px; padding: 0 8px; font-size: 13px; }
+.lo-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; background: var(--panel3); color: var(--muted); }
+.lo-badge.mine { background: rgba(70,209,106,.15); color: #8ff0a9; }
+.lo-badge.edit { background: rgba(255,181,71,.18); color: #ffd28e; }
+.lo-badge.crew { background: rgba(91,168,255,.16); color: #9ccaff; }
+.over { color: var(--red); }
+@media (max-width: 560px) { .staff-edit { grid-template-columns: 42px 96px minmax(0, 1fr) 30px; } .z-rs { width: 22px; height: 22px; } }
+.lo-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.lo-tabs button { border: 1px solid var(--line); background: var(--bg2); color: var(--muted); padding: 7px 12px; border-radius: 10px; cursor: pointer; font-weight: 500; font-size: 13px; }
+.lo-tabs button.on { background: var(--panel2); color: var(--text); border-color: var(--amber); }

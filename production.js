@@ -79,17 +79,41 @@ window.PRODUCTION = {
   /* Suggested layouts. Diagrams are schematic (zones, not exact walls). Grid is 100 × 60. */
   layouts: [
     {
-      id: 'starter', name: 'Starter spots', sub: 'Motel · Sweatshop · Storage Unit', staff: 1, focus: 'Weed, done by you',
-      note: 'One worker at most, so you do most of it. Fill the space with tents, mix and package yourself, and sell.',
+      id: 'motel', name: 'Motel Room', sub: '0 workers · no loading bay', staff: 0, focus: 'First weed grow, all by you',
+      note: 'Tiny and no workers. Fit a few tents, bag at the packaging station and sell. Later it\'s a handy stash next to your Northtown dealer.',
+      zones: [
+        { x: 2, y: 2, w: 60, h: 38, kind: 'grow', label: 'Grow Tents', count: '2–3' },
+        { x: 64, y: 2, w: 34, h: 18, kind: 'pack', label: 'Packaging Station', count: '1' },
+        { x: 64, y: 22, w: 34, h: 18, kind: 'store', label: 'Shelf', count: '1' },
+        { x: 2, y: 42, w: 60, h: 16, kind: 'bed', label: 'Your bed', count: '' },
+        { x: 64, y: 42, w: 34, h: 16, kind: 'mix', label: 'Mixing Station (Hoodlum I)', count: '1' },
+      ],
+      staffList: [],
+    },
+    {
+      id: 'sweatshop', name: 'Sweatshop', sub: '1 worker · no loading bay', staff: 1, focus: 'Weed plus your first mixing',
+      note: 'Upstairs from the Fat Dragon. One botanist keeps the tents going while you mix, bag and sell.',
       zones: [
         { x: 2, y: 2, w: 58, h: 36, kind: 'grow', label: 'Grow Tents', count: '4–6' },
         { x: 62, y: 2, w: 36, h: 17, kind: 'mix', label: 'Mixing Station', count: '1' },
         { x: 62, y: 21, w: 36, h: 17, kind: 'pack', label: 'Packaging Station', count: '1' },
         { x: 2, y: 40, w: 40, h: 18, kind: 'store', label: 'Shelf: seeds, soil, ingredients', count: '' },
-        { x: 44, y: 40, w: 26, h: 18, kind: 'bed', label: 'Bed', count: '1' },
+        { x: 44, y: 40, w: 26, h: 18, kind: 'bed', label: 'Worker bed', count: '1' },
         { x: 72, y: 40, w: 26, h: 18, kind: 'store', label: 'Shelf: finished', count: '' },
       ],
-      staffList: [['botanist', 1, 'Waters and harvests the tents (Sweatshop or Storage Unit only)']],
+      staffList: [['botanist', 1, 'Waters and harvests the tents']],
+    },
+    {
+      id: 'storage', name: 'Storage Unit', sub: '1 worker · 1 loading bay', staff: 1, focus: 'Supply depot + small grow',
+      note: 'Point the loading bay at a large storage rack so supply deliveries land on the shelf. One handler can feed your other properties from here, or a botanist can run a few pots.',
+      zones: [
+        { x: 2, y: 2, w: 44, h: 36, kind: 'store', label: 'Large storage racks', count: '2' },
+        { x: 48, y: 2, w: 50, h: 36, kind: 'grow', label: 'Pots + lights', count: '4' },
+        { x: 2, y: 40, w: 30, h: 18, kind: 'bay', label: 'Loading bay → rack', count: '1' },
+        { x: 34, y: 40, w: 30, h: 18, kind: 'pack', label: 'Packaging Station', count: '1' },
+        { x: 66, y: 40, w: 32, h: 18, kind: 'bed', label: 'Locker', count: '1' },
+      ],
+      staffList: [['handler', 1, 'Packaging, and moving supplies from the racks (or swap for a botanist on the pots)']],
     },
     {
       id: 'bungalow', name: 'Bungalow', sub: '5 workers · 1 loading bay', staff: 5, focus: 'Weed + small meth line',

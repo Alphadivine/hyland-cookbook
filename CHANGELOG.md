@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12 — v1.5.0 layout editor
+
+- Layouts can now be edited: drag zones to move them, drag the corner to resize (works on phones too), add or remove zones, change a zone's name, type and count, and edit the worker rows. The worker total shows against the property's limit and turns red when you go over.
+- Saved layouts go to your own list per property and sync to your other devices through `/api/me`. "Show suggested" flips back to the default, and "Reset to suggested" deletes your version.
+- Share a layout with the crew; crew layouts show under each property, where anyone can view one and copy it to their own list. Delete your own shared layouts.
+- Motel Room, Sweatshop and Storage Unit now each have their own suggested layout instead of one shared "starter spots" layout.
+- Fixed: the Storage Unit has 1 loading bay (it said 0).
+- Worker 1.5.0 stores layouts (personal and shared). Needs `npx wrangler deploy`.
+
 ## 2026-12 — v1.4.0 Production tab
 
 - New 🏭 Production tab (`production.js`): step-by-step chains for weed, meth, shrooms and cocaine with where to buy, prices, yields and times.

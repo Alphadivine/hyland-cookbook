@@ -1,8 +1,14 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.5.0';
   const WHATS_NEW = [
+    { v: '1.5.0', date: 'Dec 21, 2026', items: [
+      'Edit any layout: drag zones to move them, drag the corner to resize, add or remove zones, rename them and change counts and workers.',
+      'Your layouts save per property and sync to your other devices. Reset to suggested any time.',
+      'Share a layout with the crew, and view or copy theirs.',
+      'Motel, Sweatshop and Storage Unit now each have their own layout. Fixed: the Storage Unit has a loading bay.',
+    ]},
     { v: '1.4.0', date: 'Dec 21, 2026', items: [
       'New 🏭 Production tab: step-by-step chains for weed, meth, shrooms and cocaine.',
       'Production calculator: how many plants, batches or beds you need, supplies cost, workers, and profit with any recipe (including My Recipes).',
@@ -69,6 +75,7 @@
     recipes: store.get('recipes', []), vid: '', libTab: 'best',
     owned: store.get('owned', []), dirty: store.get('dirty', 25000),
     prod: store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }),
+    myLayouts: store.get('myLayouts', {}), crewLayouts: store.get('crewLayoutsCache', []), layoutEdit: null, layoutView: 'mine',
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
   if (!G.PRODUCTS[S.lab.product]) S.lab = { product: 'og-kush', ings: [] };
@@ -167,6 +174,7 @@
     $$('#dock a').forEach(a => a.classList.toggle('active', a.dataset.route === route));
     render();
     if (route === 'crew' && S.crew && !S.crewLoaded && !S.crewLoading) loadCrew();
+    if (route === 'prod' && S.crew) loadCrewLayouts();
   }
   function render() {
     const old = $('#view');
@@ -535,13 +543,13 @@
   // Private data (rank + My Recipes) follows you between devices when you're signed in
   let meTimer = null;
   function saveMe() {
-    store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('owned', S.owned); store.set('meUpdated', Date.now());
+    store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('owned', S.owned); store.set('myLayouts', S.myLayouts); store.set('meUpdated', Date.now());
     if (!signedIn()) return;
     clearTimeout(meTimer); meTimer = setTimeout(pushMe, 700);
   }
   async function pushMe() {
     if (!signedIn()) return;
-    try { const { data } = await api('me', { method: 'PUT', body: { rank: S.rank, recipes: S.recipes, owned: S.owned } }); store.set('meUpdated', data.updated); }
+    try { const { data } = await api('me', { method: 'PUT', body: { rank: S.rank, recipes: S.recipes, owned: S.owned, layouts: S.myLayouts } }); store.set('meUpdated', data.updated); }
     catch { setSync('err'); }
   }
   async function pullMe(merge) {
@@ -555,9 +563,11 @@
         S.recipes = [...byId.values()].sort((a, b) => b.t - a.t);
         if (data && data.rank !== undefined && data.rank !== null) S.rank = data.rank;
         if (data && Array.isArray(data.owned)) S.owned = [...new Set([...data.owned, ...S.owned])];
+        if (data && data.layouts) for (const [k, l] of Object.entries(data.layouts)) if (!S.myLayouts[k] || (l.t || 0) > (S.myLayouts[k].t || 0)) S.myLayouts[k] = l;
+        store.set('myLayouts', S.myLayouts);
         saveMe(); render();
       } else if (data && (data.updated || 0) > localT) {
-        S.recipes = data.recipes || []; S.rank = data.rank ?? null; S.owned = data.owned || [];
+        S.recipes = data.recipes || []; S.rank = data.rank ?? null; S.owned = data.owned || []; S.myLayouts = data.layouts || {}; store.set('myLayouts', S.myLayouts);
         store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('owned', S.owned); store.set('meUpdated', data.updated);
         render();
       } else if (!data || localT > (data.updated || 0)) pushMe();
@@ -573,6 +583,7 @@
       S.crewTips = t.items || [];
       store.set('crewMixesCache', S.crewMixes); store.set('crewTipsCache', S.crewTips);
       S.crewLoaded = true;
+      loadCrewLayouts();
     } catch (err) {
       S.crewError = err.message === 'Failed to fetch' ? 'Can\'t reach the crew server. Showing your saved copy.' : err.message;
       setSync('err');
@@ -667,7 +678,7 @@
         if (!signedIn() && !confirm('You have no passcode yet, so you won\'t be able to get back into this name or delete its posts. Sign out anyway?')) return;
         S.crew = null; store.set('crew', null);
         S.owner = randToken(); store.set('owner', S.owner); computeVid();
-        S.recipes = []; store.set('recipes', []); S.owned = []; store.set('owned', []); store.set('meUpdated', 0);
+        S.recipes = []; store.set('recipes', []); S.owned = []; store.set('owned', []); S.myLayouts = {}; store.set('myLayouts', {}); store.set('meUpdated', 0);
         S.mine = new Set(); store.set('mine', []); S.voted = new Set(); store.set('voted', []);
         setSync(''); close(); render(); toast('Signed out');
       };
@@ -982,17 +993,110 @@
     const cost = out.supplies + mixCost, value = mixed.price * U;
     return { ...out, U, recipes, rec, mixed, cost, value, profit: value - cost, merged };
   }
-  function layoutDiagram(L) {
-    return `<div class="plan">${L.zones.map(z => {
+  const KIND_NAMES = { grow: 'Grow', chem: 'Cook', mix: 'Mix', pack: 'Package', store: 'Storage', bed: 'Beds', bay: 'Loading bay', dry: 'Drying', cold: 'Cold room' };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const baseLayout = (id) => PR.layouts.find(l => l.id === id) || PR.layouts[0];
+  function shownLayout() {
+    if (!PR.layouts.some(l => l.id === S.prod.layout)) S.prod.layout = S.prod.layout === 'starter' ? 'motel' : 'bungalow';
+    const id = S.prod.layout, base = baseLayout(id);
+    if (S.layoutEdit) return { ...base, ...S.layoutEdit.draft, source: 'edit' };
+    if (S.layoutPreview && S.layoutPreview.item.p === id) return { ...base, ...S.layoutPreview.layout, source: 'crew', from: S.layoutPreview.item };
+    const mine = S.myLayouts[id];
+    if (mine && S.layoutView === 'mine') return { ...base, ...mine, source: 'mine' };
+    return { ...base, source: 'suggested' };
+  }
+  function layoutDiagram(L, edit) {
+    const sel = edit ? S.layoutEdit.sel : -1;
+    return `<div class="plan ${edit ? 'editing' : ''}" id="plan">${L.zones.map((z, i) => {
       const [c, ic] = KIND[z.kind] || ['#888', ''];
-      return `<div class="zone" style="left:${z.x}%;top:${z.y / 0.6}%;width:${z.w}%;height:${z.h / 0.6}%;--c:${c}"><span class="z-ic">${ic}</span><b>${esc(z.label)}</b>${z.count ? `<i>×${esc(z.count)}</i>` : ''}</div>`;
+      return `<div class="zone ${i === sel ? 'sel' : ''}" data-zi="${i}" style="left:${z.x}%;top:${z.y / 0.6}%;width:${z.w}%;height:${z.h / 0.6}%;--c:${c}"><span class="z-ic">${ic}</span><b>${esc(z.label)}</b>${z.count ? `<i>×${esc(z.count)}</i>` : ''}${edit ? '<span class="z-rs" data-rs="1"></span>' : ''}</div>`;
     }).join('')}</div>`;
   }
+  function staffTotal(L) { return L.staffList.reduce((t, r) => t + (+r[1] || 0), 0); }
+  function renderLayouts() {
+    const W = Object.fromEntries(PR.workers.map(w => [w.id, w]));
+    const L = shownLayout(), base = baseLayout(S.prod.layout), edit = L.source === 'edit';
+    const wages = L.staffList.reduce((t, [k, n]) => t + (W[k] ? W[k].wage * (+n || 0) : 0), 0);
+    const total = staffTotal(L), over = total > base.staff;
+    const mine = S.myLayouts[base.id];
+    const badge = { edit: '✏️ Editing', mine: '💾 Your layout', suggested: '⭐ Suggested', crew: `👥 From ${esc(L.from ? L.from.a : '')}` }[L.source];
+    const tabs = PR.layouts.map(l => `<button class="${l.id === base.id ? 'on' : ''}" data-layout="${l.id}">${esc(l.name)}${S.myLayouts[l.id] ? ' 💾' : ''}</button>`).join('');
+    const z = edit && S.layoutEdit.sel >= 0 ? L.zones[S.layoutEdit.sel] : null;
+    const kindOpts = (cur) => Object.keys(KIND).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${KIND[k][1]} ${KIND_NAMES[k]}</option>`).join('');
+    const roleOpts = (cur) => [['botanist', 'Botanist'], ['chemist', 'Chemist'], ['handler', 'Handler'], ['cleaner', 'Cleaner'], ['', 'Open slot']].map(([k, n]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${n}</option>`).join('');
+
+    const actions = edit ? `
+        <button class="btn sm primary" data-lo="save">💾 Save layout</button>
+        <button class="btn sm" data-lo="cancel">Cancel</button>`
+      : L.source === 'crew' ? `
+        <button class="btn sm primary" data-lo="copycrew">💾 Copy to my layouts</button>
+        <button class="btn sm" data-lo="closecrew">Close</button>`
+      : `
+        <button class="btn sm primary" data-lo="edit">✏️ Edit layout</button>
+        ${mine ? `<button class="btn sm" data-lo="toggle">${S.layoutView === 'mine' ? 'Show suggested' : 'Show mine'}</button>
+        <button class="btn sm" data-lo="reset">↺ Reset to suggested</button>` : ''}
+        <button class="btn sm" data-lo="share">📤 Share with crew</button>`;
+
+    const zonePanel = !edit ? '' : z ? `
+        <div class="zone-edit">
+          <div class="section-title">Selected zone</div>
+          <label class="field"><span>Label</span><input type="text" data-ze="label" maxlength="40" value="${esc(z.label)}"></label>
+          <div class="calc-in" style="margin:0"><label class="field"><span>Type</span><select data-ze="kind">${kindOpts(z.kind)}</select></label>
+          <label class="field"><span>How many</span><input type="text" data-ze="count" maxlength="10" value="${esc(z.count)}"></label></div>
+          <button class="btn sm danger" data-lo="delzone">🗑 Remove zone</button>
+        </div>` : `<div class="muted" style="font-size:13px;margin-top:10px">Tap a zone to edit it. Drag to move, drag the corner to resize.</div>`;
+
+    const staff = edit ? `
+        <div class="staff">${L.staffList.map((r, i) => `<div class="staff-edit">
+          <input type="text" inputmode="numeric" data-se="${i}:1" value="${+r[1] || 0}" aria-label="How many">
+          <select data-se="${i}:0">${roleOpts(r[0])}</select>
+          <input type="text" data-se="${i}:2" maxlength="120" value="${esc(r[2])}" placeholder="What they run">
+          <button class="btn sm ghost" data-lo="delstaff" data-i="${i}" title="Remove">✕</button></div>`).join('')}</div>
+        <button class="btn sm" data-lo="addstaff" style="margin-top:8px">+ Add worker row</button>`
+      : `<div class="staff">${L.staffList.length ? L.staffList.map(([k, n, what]) => `<div class="staff-row"><span class="staff-n">${n}×</span><div><b>${k && W[k] ? W[k].icon + ' ' + esc(W[k].name) : '➕ Open slot'}</b><div class="muted">${esc(what)}</div></div></div>`).join('') : '<div class="muted">No workers here. You run it yourself.</div>'}</div>`;
+
+    const crewList = S.crewLayouts.filter(c => c.p === base.id);
+    return `<h2 class="re-h">🗺️ Layouts</h2>
+      <div class="lo-tabs">${tabs}</div>
+      <section class="panel panel-pad layout">
+        <div class="card-top"><div><div class="card-title">${esc(base.name)} <span class="lo-badge ${L.source}">${badge}</span></div>
+          <div class="card-sub">${esc(base.sub)} · ${esc(base.focus)}</div></div>
+          <div class="card-price"><b>${money(wages)}</b><span>wages per day</span></div></div>
+        ${edit ? `<label class="field" style="margin-top:8px"><span>Notes</span><textarea data-lnote maxlength="300" style="min-height:60px">${esc(L.note)}</textarea></label>`
+          : `<p class="card-note">${esc(L.note)}</p>`}
+        <div class="result-actions" style="margin:10px 0 4px">${actions}</div>
+        ${edit ? `<div class="tool-row" style="margin-top:8px"><select id="addKind" style="width:auto">${kindOpts('grow')}</select><button class="btn sm" data-lo="addzone">+ Add zone</button></div>` : ''}
+        <div class="layout-grid">
+          <div>${layoutDiagram(L, edit)}${zonePanel}</div>
+          <div><div class="section-title"><span>Workers <span class="${over ? 'over' : ''}">${total}/${base.staff}</span></span>${over ? '<span class="over">over the limit</span>' : ''}</div>
+            ${staff}
+            <div class="legend">${Object.entries(KIND).map(([k, [c, ic]]) => `<span style="--c:${c}">${ic} ${KIND_NAMES[k]}</span>`).join('')}</div>
+          </div>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:10px">Diagrams are schematic: zones and counts, not exact walls.${S.myLayouts[base.id] && signedIn() ? ' Your layouts sync to your other devices.' : ''}</div>
+      </section>
+      ${S.crew ? `<div class="section-title" style="margin-top:16px">👥 Crew layouts for ${esc(base.name)}</div>
+        ${crewList.length ? `<div class="cards">${crewList.map(c => `<article class="card"><div class="card-top"><div><div class="card-title">${esc(c.n)}</div>
+          <div class="card-sub">by <b style="color:var(--text)">${esc(c.a)}</b>${isMine(c) ? ' (you)' : ''} · ${timeAgo(c.t)} · ${c.z} zones</div></div></div>
+          ${c.note ? `<p class="card-note">${esc(c.note)}</p>` : ''}
+          <div class="card-foot"><span></span><div class="left">${isMine(c) ? `<button class="btn sm danger" data-cldel="${c.id}">🗑</button>` : ''}<button class="btn sm primary" data-clview="${c.id}">View</button></div></div></article>`).join('')}</div>`
+          : `<div class="muted" style="font-size:13px">No shared layouts for this property yet. Tap 📤 Share with crew to post yours.</div>`}` : ''}`;
+  }
+  async function loadCrewLayouts() {
+    if (!S.crew) return;
+    try { const { items } = await api('layouts'); S.crewLayouts = items || []; store.set('crewLayoutsCache', S.crewLayouts); if (S.route === 'prod') render(); }
+    catch { /* older Worker or offline */ }
+  }
+  function startEdit() {
+    const L = shownLayout();
+    S.layoutPreview = null;
+    S.layoutEdit = { draft: clone({ name: L.name, note: L.note, zones: L.zones, staffList: L.staffList }), sel: -1 };
+    render();
+  }
+
   function renderProd() {
     const P = S.prod, ch = PR.chains[P.drug], r = prodCalc();
     const W = Object.fromEntries(PR.workers.map(w => [w.id, w]));
-    const L = PR.layouts.find(l => l.id === P.layout) || PR.layouts[0];
-    const wages = L.staffList.reduce((t, [k, n]) => t + (W[k] ? W[k].wage * n : 0), 0);
     const drugTabs = Object.entries(PR.chains).map(([k, c]) => `<button class="${P.drug === k ? 'on' : ''}" data-drug="${k}">${gi(c.product, 20)} ${c.name}</button>`).join('');
     const steps = ch.steps.map((s, i) => `<div class="pstep"><span class="n">${i + 1}</span><div><b>${esc(s.title)}</b><div class="pwhere">${esc(s.where)}</div><p>${esc(s.detail)}</p></div></div>`).join('');
     const containerSel = (P.drug === 'weed' || P.drug === 'cocaine') ? `<label class="field"><span>Grow in</span><select data-p="container">
@@ -1003,7 +1107,7 @@
     const recSel = `<label class="field"><span>Mix recipe</span><select data-p="recipe">${r.recipes.map(x => `<option value="${x.id}" ${x.id === r.rec.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
     const workersOut = Object.entries(r.merged).map(([k, n]) => `<span class="chip on" style="--c:#5ba8ff;cursor:default">${W[k].icon} ${n} ${esc(W[k].name)}${n > 1 ? 's' : ''}</span>`).join('');
 
-    return `<div class="page-head"><div><h1>Production</h1><p>How to make each product, how much you need, and suggested layouts with workers.</p></div></div>
+    return `<div class="page-head"><div><h1>Production</h1><p>How to make each product, how much you need, and layouts with workers that you can edit.</p></div></div>
       <div class="filters"><div class="tabs">${drugTabs}</div></div>
       <div class="prod-grid">
         <section class="panel panel-pad">
@@ -1029,21 +1133,7 @@
         </section>
       </div>
 
-      <h2 class="re-h">🗺️ Suggested layouts</h2>
-      <div class="filters"><div class="tabs">${PR.layouts.map(l => `<button class="${l.id === L.id ? 'on' : ''}" data-layout="${l.id}">${esc(l.name)}</button>`).join('')}</div></div>
-      <section class="panel panel-pad layout">
-        <div class="card-top"><div><div class="card-title">${esc(L.name)}</div><div class="card-sub">${esc(L.sub)} · ${esc(L.focus)}</div></div>
-          <div class="card-price"><b>${money(wages)}</b><span>wages per day</span></div></div>
-        <p class="card-note">${esc(L.note)}</p>
-        <div class="layout-grid">
-          ${layoutDiagram(L)}
-          <div><div class="section-title">Workers (${L.staffList.reduce((t, x) => t + x[1], 0)}/${L.staff})</div>
-            <div class="staff">${L.staffList.map(([k, n, what]) => `<div class="staff-row"><span class="staff-n">${n}×</span><div><b>${k ? W[k].icon + ' ' + esc(W[k].name) : '➕ Open slot'}</b><div class="muted">${esc(what)}</div></div></div>`).join('')}</div>
-            <div class="legend">${Object.entries(KIND).map(([k, [c, ic]]) => `<span style="--c:${c}">${ic} ${({ grow: 'Grow', chem: 'Cook', mix: 'Mix', pack: 'Package', store: 'Storage', bed: 'Beds', bay: 'Loading bay', dry: 'Drying', cold: 'Cold room' })[k]}</span>`).join('')}</div>
-          </div>
-        </div>
-        <div class="muted" style="font-size:12px;margin-top:10px">Diagrams are schematic: they show zones and counts, not exact walls. Fit them to your property's rooms.</div>
-      </section>
+      ${renderLayouts()}
 
       <h2 class="re-h">👷 Workers</h2>
       <div class="cards">${PR.workers.map(w => `<article class="card"><div class="card-top"><div><div class="card-title">${w.icon} ${esc(w.name)}</div><div class="card-sub">${esc(w.cap)}</div></div><div class="card-price"><b>${money(w.wage)}</b><span>per day</span></div></div><p class="card-note">${esc(w.does)}</p></article>`).join('')}</div>
@@ -1054,10 +1144,92 @@
       <div class="ver-note" style="margin-top:14px">Times are in-game hours (1 in-game hour ≈ 1 real minute). Yields and times come from community testing and can change between patches. Spot something off? Post a Guide correction in Crew → Tips.</div>`;
   }
   bind.prod = (v) => {
-    v.addEventListener('click', (e) => {
+    v.addEventListener('click', async (e) => {
       const t = e.target.closest('button'); if (!t) return;
-      if (t.dataset.drug) { S.prod.drug = t.dataset.drug; S.prod.recipe = ''; store.set('prod', S.prod); render(); }
-      if (t.dataset.layout) { S.prod.layout = t.dataset.layout; store.set('prod', S.prod); render(); }
+      const d = t.dataset, ed = S.layoutEdit;
+      if (d.drug) { S.prod.drug = d.drug; S.prod.recipe = ''; store.set('prod', S.prod); render(); }
+      if (d.layout) {
+        if (ed && !confirm('Leave without saving your layout changes?')) return;
+        S.layoutEdit = null; S.layoutPreview = null; S.layoutView = 'mine'; S.prod.layout = d.layout; store.set('prod', S.prod); render();
+      }
+      const lo = d.lo;
+      if (lo === 'edit') startEdit();
+      if (lo === 'cancel') { S.layoutEdit = null; render(); }
+      if (lo === 'save') {
+        S.myLayouts[S.prod.layout] = { ...ed.draft, t: Date.now() }; S.layoutEdit = null; S.layoutView = 'mine';
+        store.set('myLayouts', S.myLayouts); saveMe(); render(); toast('Layout saved' + (signedIn() ? '' : ' on this device'));
+      }
+      if (lo === 'toggle') { S.layoutView = S.layoutView === 'mine' ? 'suggested' : 'mine'; render(); }
+      if (lo === 'reset') {
+        if (!confirm('Delete your version of this layout and go back to the suggested one?')) return;
+        delete S.myLayouts[S.prod.layout]; store.set('myLayouts', S.myLayouts); saveMe(); render(); toast('Back to the suggested layout');
+      }
+      if (lo === 'addzone') {
+        const k = $('#addKind', v).value;
+        ed.draft.zones.push({ x: 40, y: 22, w: 20, h: 16, kind: k, label: KIND_NAMES[k], count: '1' });
+        ed.sel = ed.draft.zones.length - 1; render();
+      }
+      if (lo === 'delzone' && ed.sel >= 0) { ed.draft.zones.splice(ed.sel, 1); ed.sel = -1; render(); }
+      if (lo === 'addstaff') { ed.draft.staffList.push(['botanist', 1, '']); render(); }
+      if (lo === 'delstaff') { ed.draft.staffList.splice(+d.i, 1); render(); }
+      if (lo === 'share') {
+        if (!S.crew) { joinCrew(); return; }
+        const L = shownLayout(), base = baseLayout(S.prod.layout);
+        recipeForm('Share layout with crew', { name: `${S.crew.name}'s ${base.name}`, note: '' }, async ({ name, note }) => {
+          try {
+            const { item } = await api('layouts', { method: 'POST', body: { name, note, property: base.id, author: S.crew.name, layout: { name, note: L.note, zones: L.zones, staffList: L.staffList } } });
+            S.crewLayouts.unshift(item); store.set('crewLayoutsCache', S.crewLayouts); render(); toast('Layout shared with the crew');
+          } catch (err) { toast(err.message, true); return false; }
+        });
+      }
+      if (lo === 'copycrew') {
+        const P = S.layoutPreview; S.myLayouts[P.item.p] = { name: P.layout.name, note: P.layout.note, zones: P.layout.zones, staffList: P.layout.staffList, t: Date.now() };
+        S.layoutPreview = null; S.layoutView = 'mine'; store.set('myLayouts', S.myLayouts); saveMe(); render(); toast('Copied to your layouts');
+      }
+      if (lo === 'closecrew') { S.layoutPreview = null; render(); }
+      if (d.clview) {
+        try { const r = await api('layouts/' + d.clview); S.layoutEdit = null; S.layoutPreview = r; render(); $('#plan')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        catch (err) { toast(err.message, true); }
+      }
+      if (d.cldel) {
+        if (!confirm('Delete this shared layout for the whole crew?')) return;
+        try { await api('layouts/' + d.cldel, { method: 'DELETE' }); S.crewLayouts = S.crewLayouts.filter(x => x.id !== d.cldel); store.set('crewLayoutsCache', S.crewLayouts); render(); toast('Deleted'); }
+        catch (err) { toast(err.message, true); }
+      }
+    });
+    // Editing fields (no re-render while typing)
+    v.addEventListener('input', (e) => {
+      const ed = S.layoutEdit; if (!ed) return;
+      const t = e.target;
+      if (t.dataset.ze && ed.sel >= 0) {
+        ed.draft.zones[ed.sel][t.dataset.ze] = t.value;
+        const el = v.querySelector(`.zone[data-zi="${ed.sel}"]`);
+        if (el && t.dataset.ze === 'label') el.querySelector('b').textContent = t.value;
+      }
+      if (t.dataset.se) { const [i, k] = t.dataset.se.split(':').map(Number); ed.draft.staffList[i][k] = k === 1 ? (+t.value.replace(/[^0-9]/g, '') || 0) : t.value; }
+      if (t.hasAttribute('data-lnote')) ed.draft.note = t.value;
+    });
+    v.addEventListener('change', (e) => { const t = e.target; if (S.layoutEdit && (t.dataset.ze === 'kind' || t.dataset.ze === 'count' || t.dataset.se)) render(); });
+    // Drag and resize zones
+    v.addEventListener('pointerdown', (e) => {
+      const ed = S.layoutEdit; if (!ed) return;
+      const zEl = e.target.closest('.zone[data-zi]'); const plan = $('#plan', v);
+      if (!zEl || !plan) return;
+      e.preventDefault();
+      const i = +zEl.dataset.zi, z = ed.draft.zones[i], resize = !!e.target.closest('[data-rs]');
+      if (ed.sel !== i) { ed.sel = i; v.querySelectorAll('.zone.sel').forEach(x => x.classList.remove('sel')); zEl.classList.add('sel'); }
+      const R = plan.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, o = { ...z };
+      const snap = (n) => Math.round(n);
+      let moved = false;
+      const move = (ev) => {
+        const dx = (ev.clientX - sx) / R.width * 100, dy = (ev.clientY - sy) / R.height * 60;
+        if (Math.abs(dx) + Math.abs(dy) > 0.4) moved = true;
+        if (resize) { z.w = Math.max(6, Math.min(100 - z.x, snap(o.w + dx))); z.h = Math.max(6, Math.min(60 - z.y, snap(o.h + dy))); }
+        else { z.x = Math.max(0, Math.min(100 - z.w, snap(o.x + dx))); z.y = Math.max(0, Math.min(60 - z.h, snap(o.y + dy))); }
+        Object.assign(zEl.style, { left: z.x + '%', top: z.y / 0.6 + '%', width: z.w + '%', height: z.h / 0.6 + '%' });
+      };
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); render(); };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
     v.addEventListener('change', (e) => {
       const k = e.target.dataset.p; if (!k) return;
@@ -1212,7 +1384,7 @@
         <li>Tap a step in the recipe to remove it. <b>🔗 Link</b> copies a link that opens the same mix for anyone.</li>
         <li><b>Find a recipe</b>: pick the effects a customer likes and get the cheapest way to make them.</li>
         <li><b>Max profit</b>: finds the most valuable mix for the product you picked.</li>
-        <li><b>🏭 Production</b>: how to make each drug, a calculator for plants/batches/workers, and suggested layouts.</li>
+        <li><b>🏭 Production</b>: how to make each drug, a calculator for plants/batches/workers, and floor-plan layouts you can edit, save and share.</li>
         <li><b>🏠 Property</b>: every property and business, a laundering calculator, and a ✅ list of what you own.</li>
         <li><b>⭐ My rank</b> (top right): dims what you haven't unlocked yet.</li>
         <li><b>💾 Save</b> keeps a mix in <b>My Recipes</b> (Best Mixes tab) with your own name and note. Open one, change the steps and tap <b>Save changes</b> to update it.</li>
