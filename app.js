@@ -1,8 +1,14 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.4.0';
   const WHATS_NEW = [
+    { v: '1.4.0', date: 'Dec 21, 2026', items: [
+      'New 🏭 Production tab: step-by-step chains for weed, meth, shrooms and cocaine.',
+      'Production calculator: how many plants, batches or beds you need, supplies cost, workers, and profit with any recipe (including My Recipes).',
+      'Suggested layouts with floor-plan diagrams and worker assignments for the starter spots, Bungalow, Barn and Docks Warehouse.',
+      'Worker roles, wages and equipment prices in one place.',
+    ]},
     { v: '1.3.0', date: 'Dec 21, 2026', items: [
       'New 🏠 Property tab: every property and business with price, location, employees, loading bays and laundering per day.',
       'Laundering calculator: enter your dirty cash and see how many days your businesses need, and which purchase would speed it up most.',
@@ -28,7 +34,7 @@
     ]},
   ];
 
-  const G = window.GAME, E = window.ENGINE, LIB = window.LIBRARY, GUIDE = window.GUIDE, RE = window.REALESTATE, CFG = window.CONFIG || {};
+  const G = window.GAME, E = window.ENGINE, LIB = window.LIBRARY, GUIDE = window.GUIDE, RE = window.REALESTATE, PR = window.PRODUCTION, CFG = window.CONFIG || {};
   const PIDS = Object.keys(G.PRODUCTS), IIDS = Object.keys(G.INGREDIENTS), EIDS = Object.keys(G.EFFECTS);
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -62,6 +68,7 @@
     toolResults: null, toolBusy: false,
     recipes: store.get('recipes', []), vid: '', libTab: 'best',
     owned: store.get('owned', []), dirty: store.get('dirty', 25000),
+    prod: store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }),
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
   if (!G.PRODUCTS[S.lab.product]) S.lab = { product: 'og-kush', ings: [] };
@@ -140,7 +147,7 @@
     const h = location.hash.replace(/^#\/?/, '');
     const [path, qs] = h.split('?');
     const params = new URLSearchParams(qs || '');
-    return { route: ['lab', 'mixes', 'crew', 'ref', 'estate', 'guide'].includes(path) ? path : 'lab', params };
+    return { route: ['lab', 'mixes', 'crew', 'ref', 'prod', 'estate', 'guide'].includes(path) ? path : 'lab', params };
   }
   function onRoute() {
     const { route, params } = parseHash();
@@ -165,7 +172,7 @@
     const old = $('#view');
     const v = old.cloneNode(false);
     old.replaceWith(v);
-    const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, ref: renderRef, estate: renderEstate, guide: renderGuide }[S.route];
+    const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, ref: renderRef, prod: renderProd, estate: renderEstate, guide: renderGuide }[S.route];
     v.innerHTML = fn();
     bind[S.route] && bind[S.route](v);
     renderRankBtn();
@@ -917,6 +924,149 @@
     q.oninput = () => { S.refQuery = q.value; const pos = q.selectionStart; render(); const n = $('#refQ'); n.focus(); n.setSelectionRange(pos, pos); };
   };
 
+  /* ---------------- Production ---------------- */
+  const KIND = {
+    grow: ['#46d16a', '🌱'], chem: ['#5ba8ff', '⚗️'], mix: ['#ffb547', '🥣'], pack: ['#c77dff', '📦'],
+    store: ['#8d9cab', '🗄️'], bed: ['#6b7a8a', '🛏️'], bay: ['#ff6f6f', '🚚'], dry: ['#d9a45b', '🌬️'], cold: ['#7fd7ff', '❄️'],
+  };
+  const DRUG_PRODUCTS = { weed: ['og-kush', 'sour-diesel', 'green-crack', 'gdp'], meth: ['meth'], shrooms: ['shrooms'], cocaine: ['cocaine'] };
+  function prodCalc() {
+    const P = S.prod, C = PR.calc, U = Math.max(1, Math.min(100000, +P.units || 1));
+    const out = { rows: [], supplies: 0, workers: [], time: '' };
+    const productId = P.drug === 'weed' ? P.strain : PR.chains[P.drug].product;
+    if (P.drug === 'weed') {
+      const y = C.weed.containers[P.container]; const plants = Math.ceil(U / y); const seed = C.weed.seed[P.strain];
+      out.supplies = plants * seed;
+      out.rows.push(['Plants', `${plants} (${y} buds each)`], ['Seeds', `${plants} × ${money(seed)} = ${money(plants * seed)}`]);
+      if (P.container !== 'tent') out.rows.push(['Also', 'Soil and water per pot' + (P.container === 'pgr' ? ', 1 PGR per plant' : '')]);
+      out.workers.push(['botanist', Math.ceil(plants / C.weed.perBotanist)]);
+      out.time = `One grow cycle ≈ 6 in-game hours${P.container === 'pgr' ? ' (add Speed Grow + Fertilizer to halve it and keep quality)' : ''}`;
+    } else if (P.drug === 'cocaine') {
+      const y = C.cocaine.containers[P.container]; const batches = Math.ceil(U / C.cocaine.batch); const leaves = batches * C.cocaine.leavesPerBatch;
+      const plants = Math.ceil(leaves / y); const seeds = plants * C.cocaine.seed; const gas = batches * C.cocaine.gas;
+      out.supplies = seeds + gas;
+      out.rows.push(['Batches', `${batches} (20 leaves + 1 gas → 10)`], ['Coca plants', `${plants} (${y} leaves each, ${leaves} leaves)`],
+        ['Seeds', `${plants} × $80 = ${money(seeds)}`], ['Gasoline', `${batches} × $5 = ${money(gas)}`], ['Stations', `Cauldron runs: ${batches} · Lab Oven runs: ${batches}`]);
+      out.workers.push(['botanist', Math.ceil(plants / C.cocaine.perBotanist)], ['chemist', 1]);
+      out.time = 'Coca is the slowest crop. Then ~6 h cauldron + ~6 h oven per batch';
+    } else if (P.drug === 'meth') {
+      const b = Math.ceil(U / C.meth.batch); const per = C.meth.pseudo + C.meth.acid + C.meth.phos;
+      const st = Math.min(b, 4), ov = Math.min(b, 3);
+      out.supplies = b * per;
+      out.rows.push(['Batches', `${b} (10 crystals each)`], ['Supplies', `${b} × (Pseudo ~$70 + Acid $40 + Phos $40) = ${money(b * per)}`],
+        ['Suggested', `${st} Chemistry Station${st > 1 ? 's' : ''} + ${ov} Lab Oven${ov > 1 ? 's' : ''}`]);
+      out.workers.push(['chemist', Math.ceil((st + ov) / PR.calc.perChemist)]);
+      out.time = `≈ ${Math.ceil(b / st) * 8 + 6} in-game hours with that setup (8 h cook, 6 h bake)`;
+    } else {
+      const beds = Math.ceil(U / C.shrooms.perBed);
+      out.supplies = beds * C.shrooms.kit;
+      out.rows.push(['Beds', `${beds} (~16 shrooms each)`], ['Supplies', `${beds} × (Syringe $120 + Substrate $60 + Grain $20) = ${money(beds * C.shrooms.kit)}`],
+        ['Needs', '1 Spawn Station, an AC Unit set to cool, Spray Bottle']);
+      out.workers.push(['botanist', Math.max(1, Math.ceil((beds + 1) / 8))]);
+      out.time = 'Room must stay under 59°F the whole time';
+    }
+    // mixing
+    const recipes = [{ id: '', name: 'No mix (sell raw)', ings: [], product: productId }]
+      .concat(LIB.filter(m => (P.drug === 'weed' ? [P.strain] : DRUG_PRODUCTS[P.drug]).includes(m.product)).map(m => ({ id: 'lib:' + m.id, name: '📒 ' + m.name, ings: m.ings, product: m.product })))
+      .concat(S.recipes.filter(r => (P.drug === 'weed' ? [P.strain] : DRUG_PRODUCTS[P.drug]).includes(r.product)).map(r => ({ id: 'my:' + r.id, name: '💾 ' + r.name, ings: r.ings, product: r.product })));
+    const rec = recipes.find(r => r.id === P.recipe) || recipes[0];
+    const mixed = E.mix(rec.product === productId || P.drug !== 'weed' ? rec.product : productId, rec.ings);
+    const mixCost = mixed.cost * U;
+    if (rec.ings.length) {
+      out.rows.push(['Mix ingredients', `${U} × ${money(mixed.cost)} = ${money(mixCost)} (${rec.ings.length} mixes each)`]);
+      out.workers.push(['chemist', Math.ceil(rec.ings.length > 4 ? 2 : 1)]);
+    }
+    out.workers.push(['handler', 1]);
+    const merged = {}; out.workers.forEach(([k, n]) => merged[k] = Math.max(merged[k] || 0, n));
+    if (P.drug === 'cocaine' || P.drug === 'meth') { if (rec.ings.length) merged.chemist = (merged.chemist || 0) + 1; }
+    const cost = out.supplies + mixCost, value = mixed.price * U;
+    return { ...out, U, recipes, rec, mixed, cost, value, profit: value - cost, merged };
+  }
+  function layoutDiagram(L) {
+    return `<div class="plan">${L.zones.map(z => {
+      const [c, ic] = KIND[z.kind] || ['#888', ''];
+      return `<div class="zone" style="left:${z.x}%;top:${z.y / 0.6}%;width:${z.w}%;height:${z.h / 0.6}%;--c:${c}"><span class="z-ic">${ic}</span><b>${esc(z.label)}</b>${z.count ? `<i>×${esc(z.count)}</i>` : ''}</div>`;
+    }).join('')}</div>`;
+  }
+  function renderProd() {
+    const P = S.prod, ch = PR.chains[P.drug], r = prodCalc();
+    const W = Object.fromEntries(PR.workers.map(w => [w.id, w]));
+    const L = PR.layouts.find(l => l.id === P.layout) || PR.layouts[0];
+    const wages = L.staffList.reduce((t, [k, n]) => t + (W[k] ? W[k].wage * n : 0), 0);
+    const drugTabs = Object.entries(PR.chains).map(([k, c]) => `<button class="${P.drug === k ? 'on' : ''}" data-drug="${k}">${gi(c.product, 20)} ${c.name}</button>`).join('');
+    const steps = ch.steps.map((s, i) => `<div class="pstep"><span class="n">${i + 1}</span><div><b>${esc(s.title)}</b><div class="pwhere">${esc(s.where)}</div><p>${esc(s.detail)}</p></div></div>`).join('');
+    const containerSel = (P.drug === 'weed' || P.drug === 'cocaine') ? `<label class="field"><span>Grow in</span><select data-p="container">
+        <option value="tent" ${P.container === 'tent' ? 'selected' : ''}>Grow Tent</option>
+        <option value="pot" ${P.container === 'pot' ? 'selected' : ''}>Pot + light</option>
+        <option value="pgr" ${P.container === 'pgr' ? 'selected' : ''}>Pot + light + PGR</option></select></label>` : '';
+    const strainSel = P.drug === 'weed' ? `<label class="field"><span>Strain</span><select data-p="strain">${DRUG_PRODUCTS.weed.map(id => `<option value="${id}" ${P.strain === id ? 'selected' : ''}>${esc(G.PRODUCTS[id].name)}</option>`).join('')}</select></label>` : '';
+    const recSel = `<label class="field"><span>Mix recipe</span><select data-p="recipe">${r.recipes.map(x => `<option value="${x.id}" ${x.id === r.rec.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
+    const workersOut = Object.entries(r.merged).map(([k, n]) => `<span class="chip on" style="--c:#5ba8ff;cursor:default">${W[k].icon} ${n} ${esc(W[k].name)}${n > 1 ? 's' : ''}</span>`).join('');
+
+    return `<div class="page-head"><div><h1>Production</h1><p>How to make each product, how much you need, and suggested layouts with workers.</p></div></div>
+      <div class="filters"><div class="tabs">${drugTabs}</div></div>
+      <div class="prod-grid">
+        <section class="panel panel-pad">
+          <div class="section-title">${ch.icon} ${esc(ch.name)} step by step</div>
+          <p class="card-note" style="margin:0 0 12px">${esc(ch.summary)}</p>
+          <div class="psteps">${steps}</div>
+        </section>
+        <section class="result-card">
+          <div class="section-title">🧮 Production calculator</div>
+          <div class="calc-in">
+            <label class="field"><span>How many ${esc(ch.unit)}s?</span><input type="text" inputmode="numeric" data-p="units" value="${r.U}"></label>
+            ${strainSel}${containerSel}${recSel}
+          </div>
+          <table class="conv calc-out">${r.rows.map(([a, b]) => `<tr><td class="muted">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+          <div class="section-title" style="margin-top:12px">Workers for this</div>
+          <div class="chips">${workersOut}</div>
+          <div class="price-row" style="grid-template-columns:repeat(3,1fr)">
+            <div class="stat"><span>Supplies + mix</span><b class="cost" style="font-size:20px">${money(r.cost)}</b></div>
+            <div class="stat"><span>Sells for</span><b class="money" style="font-size:20px">${money(r.value)}</b></div>
+            <div class="stat"><span>Profit</span><b style="font-size:20px">${money(r.profit)}</b></div>
+          </div>
+          <div class="muted" style="font-size:12.5px">⏱ ${esc(r.time)}. ${money(r.mixed.price)} each${r.rec.ings.length ? ' with ' + esc(r.rec.name.replace(/^\S+ /, '')) : ' raw'}. Not counting equipment or wages.</div>
+        </section>
+      </div>
+
+      <h2 class="re-h">🗺️ Suggested layouts</h2>
+      <div class="filters"><div class="tabs">${PR.layouts.map(l => `<button class="${l.id === L.id ? 'on' : ''}" data-layout="${l.id}">${esc(l.name)}</button>`).join('')}</div></div>
+      <section class="panel panel-pad layout">
+        <div class="card-top"><div><div class="card-title">${esc(L.name)}</div><div class="card-sub">${esc(L.sub)} · ${esc(L.focus)}</div></div>
+          <div class="card-price"><b>${money(wages)}</b><span>wages per day</span></div></div>
+        <p class="card-note">${esc(L.note)}</p>
+        <div class="layout-grid">
+          ${layoutDiagram(L)}
+          <div><div class="section-title">Workers (${L.staffList.reduce((t, x) => t + x[1], 0)}/${L.staff})</div>
+            <div class="staff">${L.staffList.map(([k, n, what]) => `<div class="staff-row"><span class="staff-n">${n}×</span><div><b>${k ? W[k].icon + ' ' + esc(W[k].name) : '➕ Open slot'}</b><div class="muted">${esc(what)}</div></div></div>`).join('')}</div>
+            <div class="legend">${Object.entries(KIND).map(([k, [c, ic]]) => `<span style="--c:${c}">${ic} ${({ grow: 'Grow', chem: 'Cook', mix: 'Mix', pack: 'Package', store: 'Storage', bed: 'Beds', bay: 'Loading bay', dry: 'Drying', cold: 'Cold room' })[k]}</span>`).join('')}</div>
+          </div>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:10px">Diagrams are schematic: they show zones and counts, not exact walls. Fit them to your property's rooms.</div>
+      </section>
+
+      <h2 class="re-h">👷 Workers</h2>
+      <div class="cards">${PR.workers.map(w => `<article class="card"><div class="card-top"><div><div class="card-title">${w.icon} ${esc(w.name)}</div><div class="card-sub">${esc(w.cap)}</div></div><div class="card-price"><b>${money(w.wage)}</b><span>per day</span></div></div><p class="card-note">${esc(w.does)}</p></article>`).join('')}</div>
+      <section class="g-section" style="margin-top:14px"><h2>📋 Hiring & running workers</h2><ul>${PR.hiring.map(h => `<li>${esc(h)}</li>`).join('')}</ul></section>
+
+      <h2 class="re-h">🛒 Equipment prices</h2>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Price</th><th>Where</th></tr></thead><tbody>${PR.equipment.map(([n, p, w]) => `<tr><td>${esc(n)}</td><td class="mono">${money(p)}</td><td class="muted">${esc(w)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="ver-note" style="margin-top:14px">Times are in-game hours (1 in-game hour ≈ 1 real minute). Yields and times come from community testing and can change between patches. Spot something off? Post a Guide correction in Crew → Tips.</div>`;
+  }
+  bind.prod = (v) => {
+    v.addEventListener('click', (e) => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.drug) { S.prod.drug = t.dataset.drug; S.prod.recipe = ''; store.set('prod', S.prod); render(); }
+      if (t.dataset.layout) { S.prod.layout = t.dataset.layout; store.set('prod', S.prod); render(); }
+    });
+    v.addEventListener('change', (e) => {
+      const k = e.target.dataset.p; if (!k) return;
+      S.prod[k] = k === 'units' ? (+e.target.value.replace(/[^0-9]/g, '') || 1) : e.target.value;
+      if (k === 'strain') S.prod.recipe = '';
+      store.set('prod', S.prod); render();
+    });
+  };
+
   /* ---------------- Real Estate ---------------- */
   const owns = (id) => S.owned.includes(id);
   function launderPlan(cash, ids) {
@@ -1062,6 +1212,7 @@
         <li>Tap a step in the recipe to remove it. <b>🔗 Link</b> copies a link that opens the same mix for anyone.</li>
         <li><b>Find a recipe</b>: pick the effects a customer likes and get the cheapest way to make them.</li>
         <li><b>Max profit</b>: finds the most valuable mix for the product you picked.</li>
+        <li><b>🏭 Production</b>: how to make each drug, a calculator for plants/batches/workers, and suggested layouts.</li>
         <li><b>🏠 Property</b>: every property and business, a laundering calculator, and a ✅ list of what you own.</li>
         <li><b>⭐ My rank</b> (top right): dims what you haven't unlocked yet.</li>
         <li><b>💾 Save</b> keeps a mix in <b>My Recipes</b> (Best Mixes tab) with your own name and note. Open one, change the steps and tap <b>Save changes</b> to update it.</li>

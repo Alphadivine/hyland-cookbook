@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12 — v1.4.0 Production tab
+
+- New 🏭 Production tab (`production.js`): step-by-step chains for weed, meth, shrooms and cocaine with where to buy, prices, yields and times.
+- Production calculator: units wanted → plants/batches/beds, supplies cost, workers, and sell value/profit with no mix, a Best Mixes recipe or one of My Recipes.
+- Suggested layouts with schematic floor-plan diagrams and worker assignments for the starter spots, Bungalow, Barn and Docks Warehouse, plus daily wages.
+- Worker roles, wages and capacities, hiring tips, and an equipment price list.
+- No Worker change this time.
+
 ## 2026-12 — v1.3.0 Real Estate tab
 
 - New 🏠 Property tab (`realestate.js`): all 7 properties (Motel, Sweatshop, Storage Unit, Bungalow, Barn, Docks Warehouse, Hyland Manor) with price, how you pay, location, employees, loading bays and tips; all 4 businesses with price and laundering per day/week.

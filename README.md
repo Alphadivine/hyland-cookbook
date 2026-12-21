@@ -16,6 +16,7 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **My Recipes**: save named mixes with notes, rename them, or open them in the Lab and save new steps.
 - **Any device**: sign in with your name and passcode on your phone or PC and your recipes, rank, votes and posts come with you.
 - **Share links**: any mix can be shared as a link that opens it in the Mix Lab.
+- **Production**: how to make each drug, a production calculator (plants/batches/workers/profit), and suggested layouts with floor-plan diagrams.
 - **Real Estate**: every property and business (price, employees, loading bays, laundering), a laundering calculator, and a synced "I own this" checklist.
 - **Reference**: all 34 effects (value, how to get each one), all 16 ingredients with their conversions, all 7 products.
 - **Guide**: ranks, regions and dealers, how to make each product, suppliers, properties, employees. Searchable.
@@ -39,10 +40,11 @@ Each ingredient first converts effects already in the mix (checked against the m
 | `mixes.js` | Best Mixes library (ingredient order only; numbers are computed) |
 | `guide.js` | Guide content |
 | `realestate.js` | Properties and businesses |
+| `production.js` | Production chains, workers, layouts, calculator numbers |
 | `app.js` | UI, crew sync, routing |
 | `sw.js` | Offline cache |
 | `img/` | Item icons exported from the game (128 px PNGs named by item id) |
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 21, 2026 (v1.3.0)_
+_Last updated: December 21, 2026 (v1.4.0)_
