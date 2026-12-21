@@ -359,6 +359,8 @@ mark { background: rgba(255, 181, 71, .3); color: inherit; border-radius: 3px; p
   .mini-bar .mb-eff small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
   .mini-bar .mb-price { font-family: var(--mono); font-weight: 700; font-size: 22px; color: var(--money); }
   main { padding-bottom: calc(var(--dock-h) + 110px); }
+  .toasts { bottom: calc(var(--dock-h) + env(safe-area-inset-bottom) + 84px); width: calc(100% - 32px); }
+  .toast { text-align: center; }
   .guide { grid-template-columns: 1fr; }
   .toc { position: static; flex-direction: row; flex-wrap: wrap; }
   .toc a { background: var(--panel); border: 1px solid var(--line); font-size: 13px; padding: 6px 10px; }
@@ -388,3 +390,10 @@ mark { background: rgba(255, 181, 71, .3); color: inherit; border-radius: 3px; p
 .ing:hover .i-ico .gi { transform: scale(1.1) rotate(-4deg); }
 .prod .p-top { gap: 6px; }
 .mini-bar .mb-prod { display: grid; place-items: center; }
+
+/* Editing bar */
+.edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,181,71,.1); border: 1px solid rgba(255,181,71,.4); font-size: 13.5px; }
+.edit-bar b { color: var(--amber); }
+.crew-banner .chips { flex-wrap: wrap; }
+.stat span { white-space: nowrap; }
+@media (max-width: 560px) { .stat span { font-size: 10px; letter-spacing: .04em; } }

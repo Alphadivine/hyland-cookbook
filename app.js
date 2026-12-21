@@ -1,8 +1,14 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
   const WHATS_NEW = [
+    { v: '1.2.0', date: 'Dec 21, 2026', items: [
+      'Passcodes: sign in on your phone and PC with your name and passcode. Your recipes, rank, votes and posts come with you.',
+      'My Recipes: tap 💾 Save in the Mix Lab to keep a named mix for yourself. Find them under Best Mixes → My Recipes.',
+      'Edit your recipes: rename them, change the note, or open them in the Lab, change the steps and tap Save changes. Works for mixes you shared with the crew too.',
+      'Save any crew mix to My Recipes with 💾.',
+    ]},
     { v: '1.1.0', date: 'Dec 21, 2026', items: [
       'Real item art from the game for all 16 ingredients and 7 products, everywhere in the app.',
     ]},
@@ -49,6 +55,7 @@
     finder: { targets: [], steps: 6, avoidBad: true, onlyUnlocked: true },
     best: { steps: 8, onlyUnlocked: true },
     toolResults: null, toolBusy: false,
+    recipes: store.get('recipes', []), vid: '', libTab: 'best',
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
   if (!G.PRODUCTS[S.lab.product]) S.lab = { product: 'og-kush', ings: [] };
@@ -242,11 +249,13 @@
             ${badCount ? `<div class="i-conv" style="margin:-4px 0 10px;font-size:12.5px">⚠ ${badCount} bad effect${badCount > 1 ? 's' : ''}: worth $0 and customers dislike them</div>` : ''}
             <div class="section-title" style="margin-top:4px">Recipe ${L.ings.length ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">tap a step to remove it</span>' : ''}</div>
             ${L.ings.length ? chain(L.product, L.ings, { removable: true }) : '<div class="empty-chain">Tap an ingredient to start mixing.</div>'}
+            ${(() => { const tg = editTarget(); return tg ? `<div class="edit-bar"><span>✏️ Editing <b>${esc(tg.name)}</b>${tg.kind === 'crew' ? ' (shared)' : ''}</span><span class="chips"><button class="btn sm primary" data-act="saveedit">Save changes</button><button class="btn sm ghost" data-act="stopedit">Done</button></span></div>` : ''; })()}
             <div class="result-actions">
               <button class="btn sm" data-act="undo" ${L.ings.length ? '' : 'disabled'}>↶ Undo</button>
               <button class="btn sm" data-act="clear" ${L.ings.length ? '' : 'disabled'}>Clear</button>
               <button class="btn sm" data-act="copy" ${L.ings.length ? '' : 'disabled'}>Copy recipe</button>
               <button class="btn sm" data-act="link" ${L.ings.length ? '' : 'disabled'}>🔗 Link</button>
+              <button class="btn sm" data-act="save" ${L.ings.length ? '' : 'disabled'}>💾 Save${editTarget() ? ' as new' : ''}</button>
               <button class="btn sm primary" data-act="share" ${L.ings.length ? '' : 'disabled'}>Share with crew</button>
             </div>
           </section>
@@ -337,7 +346,10 @@
       if (act === 'clear') { S.lab.ings = []; S.prevEffects = []; saveLab(); render(); }
       if (act === 'copy') copy(recipeText(E.mix(S.lab.product, S.lab.ings)), 'Recipe copied');
       if (act === 'link') copy(shareLink(S.lab.product, S.lab.ings), 'Link copied. Anyone can open it.');
-      if (act === 'share') shareToCrew(S.lab.product, S.lab.ings);
+      if (act === 'share') shareToCrew(S.lab.product, S.lab.ings, (() => { const tg = editTarget(); return tg && tg.kind === 'mine' ? { name: tg.item.name, note: tg.item.note } : {}; })());
+      if (act === 'save') saveNewRecipe(S.lab.product, S.lab.ings);
+      if (act === 'saveedit') saveEditChanges();
+      if (act === 'stopedit') { delete S.lab.edit; saveLab(); render(); }
     };
     v.onchange = (e) => {
       const o = e.target.dataset.opt; if (!o) return;
@@ -387,13 +399,30 @@
       ${m.note ? `<p class="card-note">${esc(m.note)}</p>` : ''}
       <div class="card-foot">
         <span class="muted" style="font-size:12.5px">${canMake ? '✅' : '🔒'} Needs ${esc(G.RANK_LIST[r.rankNeeded])} · ${m.ings.length} mix${m.ings.length === 1 ? '' : 'es'}</span>
-        <div class="left">${extra.buttons || ''}<button class="btn sm" data-copy-recipe="${esc(m.product)}|${m.ings.join(',')}">Copy</button><button class="btn sm primary" data-load="${esc(m.product)}|${m.ings.join(',')}">Open in Lab</button></div>
+        <div class="left">${extra.buttons || ''}<button class="btn sm" data-copy-recipe="${esc(m.product)}|${m.ings.join(',')}">Copy</button><button class="btn sm primary" ${extra.open || `data-load="${esc(m.product)}|${m.ings.join(',')}"`}>Open in Lab</button></div>
       </div>
     </article>`;
   }
   function bindCardButtons(v) {
     v.addEventListener('click', (e) => {
       const t = e.target.closest('button'); if (!t) return;
+      const d = t.dataset;
+      const openLab = (product, ings, edit) => {
+        S.lab = { product, ings: ings.slice(), edit }; S.prevEffects = []; saveLab();
+        location.hash = '#/lab'; window.scrollTo({ top: 0 }); toast(edit ? 'Editing in Mix Lab' : 'Loaded into Mix Lab');
+      };
+      if (d.openMine) { const r = S.recipes.find(x => x.id === d.openMine); if (r) openLab(r.product, r.ings, { kind: 'mine', id: r.id }); return; }
+      if (d.openCrew) { const c = S.crewMixes.find(x => x.id === d.openCrew); if (c) openLab(c.p, c.i, { kind: 'crew', id: c.id }); return; }
+      if (d.rename) {
+        const r = S.recipes.find(x => x.id === d.rename); if (!r) return;
+        recipeForm('Edit recipe', { product: r.product, ings: r.ings, name: r.name, note: r.note }, (p) => { Object.assign(r, p); saveMe(); render(); toast('Saved'); });
+      }
+      if (d.rdel) {
+        const r = S.recipes.find(x => x.id === d.rdel); if (!r || !confirm(`Delete "${r.name}" from My Recipes?`)) return;
+        S.recipes = S.recipes.filter(x => x.id !== r.id); if (S.lab.edit?.id === r.id) { delete S.lab.edit; saveLab(); }
+        saveMe(); render(); toast('Deleted');
+      }
+      if (d.rshare) { const r = S.recipes.find(x => x.id === d.rshare); if (r) shareToCrew(r.product, r.ings, { name: r.name, note: r.note }); }
       if (t.dataset.load) {
         const [p, i] = t.dataset.load.split('|');
         S.lab = { product: p, ings: i ? i.split(',') : [] }; S.prevEffects = []; saveLab();
@@ -418,9 +447,13 @@
     if (S.libCanMake && S.rank !== null) list = list.filter(m => E.mix(m.product, m.ings).rankNeeded <= S.rank);
     const by = { price: (m) => -E.mix(m.product, m.ings).price, profit: (m) => -E.mix(m.product, m.ings).profit, steps: (m) => m.ings.length };
     if (by[S.libSort]) list = list.slice().sort((a, b) => by[S.libSort](a) - by[S.libSort](b));
+    const libTabs = `<div class="filters"><div class="tabs"><button class="${S.libTab === 'best' ? 'on' : ''}" data-lt="best">📒 Best Mixes</button><button class="${S.libTab === 'mine' ? 'on' : ''}" data-lt="mine">💾 My Recipes (${S.recipes.length})</button></div></div>`;
+    if (S.libTab === 'mine') return `
+      <div class="page-head"><div><h1>My Recipes</h1><p>Your saved mixes with your own names and notes.${signedIn() ? ' Synced to all your devices.' : ''}</p></div></div>
+      ${libTabs}<div class="filters">${productChips(S.libProduct, 'lp')}</div>${renderMine()}`;
     return `
       <div class="page-head"><div><h1>Best Mixes</h1><p>Tested recipes for every product, from your first mixing station to endgame. Mix in the order shown.</p></div></div>
-      <div class="filters">${productChips(S.libProduct, 'lp')}</div>
+      ${libTabs}<div class="filters">${productChips(S.libProduct, 'lp')}</div>
       <div class="filters">
         <select data-lf="tier"><option value="all">All stages</option>${['Starter', 'Early', 'Mid', 'Endgame'].map(t => `<option ${S.libTier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <select data-lf="sort">
@@ -436,7 +469,9 @@
   bind.mixes = (v) => {
     bindCardButtons(v);
     v.addEventListener('click', (e) => {
-      const t = e.target.closest('button'); if (!t || !t.dataset.lp) return;
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.lt) { S.libTab = t.dataset.lt; render(); return; }
+      if (!t.dataset.lp) return;
       S.libProduct = t.dataset.lp; render();
     });
     v.onchange = (e) => {
@@ -448,23 +483,72 @@
     };
   };
 
-  /* ---------------- Crew ---------------- */
+  /* ---------------- Crew & account ---------------- */
   async function api(path, opts = {}) {
     if (!CFG.syncUrl) throw new Error('Sync is not set up');
     const res = await fetch(CFG.syncUrl.replace(/\/$/, '') + '/api/' + path, {
       method: opts.method || 'GET',
-      headers: { 'Content-Type': 'application/json', 'X-Crew-Code': (opts.code ?? S.crew?.code) || '', 'X-Owner-Token': S.owner },
+      headers: { 'Content-Type': 'application/json', 'X-Crew-Code': (opts.code ?? S.crew?.code) || '', 'X-Owner-Token': opts.owner || S.owner },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = { bad_crew_code: 'That crew code isn\'t right.', not_yours: 'Only the person who posted it can delete it.', full: 'The crew list is full. Delete some old ones.', origin_not_allowed: 'The sync server doesn\'t allow this site yet.' }[data.error] || data.error || ('Error ' + res.status);
+      const msg = {
+        bad_crew_code: 'That crew code isn\'t right.', not_yours: 'Only the person who posted it can change it.',
+        full: 'The crew list is full. Delete some old ones.', origin_not_allowed: 'The sync server doesn\'t allow this site yet.',
+        name_taken: 'That name already has a passcode. Use "I\'ve joined before" instead.',
+        no_such_name: 'No one has joined with that name yet. Check the spelling, or use "New here".',
+        wrong_passcode: 'That passcode isn\'t right.', bad_passcode: 'Passcodes need at least 4 characters.',
+        not_found: 'The crew server needs updating (run npx wrangler deploy).',
+      }[data.error] || data.error || ('Error ' + res.status);
       const err = new Error(msg); err.code = data.error; throw err;
     }
     setSync('ok');
     return data;
   }
   function setSync(state) { const d = $('#syncDot'); d.className = 'sync-dot ' + (state || ''); d.title = state === 'ok' ? 'Crew sync connected' : state === 'err' ? 'Crew sync offline' : 'Crew sync not set up'; }
+
+  // Short public id for "is this mine / did I vote" (same on every device once signed in)
+  async function computeVid() {
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vid:' + S.owner));
+      S.vid = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+    } catch { S.vid = ''; }
+  }
+  const isMine = (item) => !!((S.vid && item.o === S.vid) || S.mine.has(item.id));
+  const hasVoted = (item) => Array.isArray(item.vs) && S.vid ? item.vs.includes(S.vid) : S.voted.has(item.id);
+  const signedIn = () => !!(S.crew && S.crew.signedIn);
+
+  // Private data (rank + My Recipes) follows you between devices when you're signed in
+  let meTimer = null;
+  function saveMe() {
+    store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('meUpdated', Date.now());
+    if (!signedIn()) return;
+    clearTimeout(meTimer); meTimer = setTimeout(pushMe, 700);
+  }
+  async function pushMe() {
+    if (!signedIn()) return;
+    try { const { data } = await api('me', { method: 'PUT', body: { rank: S.rank, recipes: S.recipes } }); store.set('meUpdated', data.updated); }
+    catch { setSync('err'); }
+  }
+  async function pullMe(merge) {
+    if (!signedIn()) return;
+    try {
+      const { data } = await api('me');
+      const localT = store.get('meUpdated', 0);
+      if (merge) {
+        const byId = new Map((data?.recipes || []).map(r => [r.id, r]));
+        S.recipes.forEach(r => { if (!byId.has(r.id)) byId.set(r.id, r); });
+        S.recipes = [...byId.values()].sort((a, b) => b.t - a.t);
+        if (data && data.rank !== undefined && data.rank !== null) S.rank = data.rank;
+        saveMe(); render();
+      } else if (data && (data.updated || 0) > localT) {
+        S.recipes = data.recipes || []; S.rank = data.rank ?? null;
+        store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('meUpdated', data.updated);
+        render();
+      } else if (!data || localT > (data.updated || 0)) pushMe();
+    } catch { /* offline: keep local copy */ }
+  }
 
   async function loadCrew(quiet) {
     if (!S.crew) return;
@@ -480,49 +564,112 @@
       setSync('err');
     }
     S.crewLoading = false;
-    if (S.route === 'crew') render();
+    if (S.route === 'crew' || S.route === 'mixes') render();
   }
 
-  function joinCrew(after) {
-    const c = S.crew || {};
-    modal(`
-      <h2>Join your crew</h2>
-      <p class="lead">Your crew code is the shared word everyone types to see and post mixes. Ask whoever set up the app.</p>
-      <label class="field"><span>Your name (what the crew sees)</span><input type="text" id="cName" maxlength="24" value="${esc(c.name || '')}" placeholder="e.g. Quentin"></label>
-      <label class="field"><span>Crew code</span><input type="text" id="cCode" maxlength="60" value="${esc(c.code || '')}" placeholder="the secret word" autocomplete="off"></label>
-      <div class="actions">${S.crew ? '<button class="btn ghost danger" id="cLeave">Leave crew</button>' : ''}<button class="btn" data-close>Cancel</button><button class="btn primary" id="cSave">Join</button></div>`,
-    (m, close) => {
-      const save = async () => {
-        const name = $('#cName', m).value.trim(), code = $('#cCode', m).value.trim();
-        if (!name || !code) { toast('Fill in both boxes', true); return; }
+  function joinCrew(after, startMode) {
+    let mode = startMode || 'new';
+    const draw = (m, close) => {
+      const c = S.crew || {};
+      $('.sheet', m).innerHTML = `
+        <h2>${mode === 'new' ? 'Join your crew' : 'Welcome back'}</h2>
+        <div class="tabs" style="margin-bottom:14px"><button class="${mode === 'new' ? 'on' : ''}" data-mode="new">New here</button><button class="${mode === 'back' ? 'on' : ''}" data-mode="back">I've joined before</button></div>
+        <p class="lead">${mode === 'new'
+          ? 'Pick your name and a passcode. The passcode lets you sign in on your other devices and keeps your recipes, rank and posts with you.'
+          : 'Signing in on this device brings over your My Recipes, your rank, and lets you edit and delete your crew posts here too.'}</p>
+        <label class="field"><span>Your name${mode === 'new' ? ' (what the crew sees)' : ''}</span><input type="text" id="cName" maxlength="24" value="${esc(c.name || '')}" placeholder="e.g. Quentin" autocomplete="username"></label>
+        <label class="field"><span>Crew code</span><input type="text" id="cCode" maxlength="60" value="${esc(c.code || '')}" placeholder="the shared crew word" autocomplete="off"></label>
+        <label class="field"><span>${mode === 'new' ? 'Make a passcode (4+ characters, just for you)' : 'Your passcode'}</span><input type="password" id="cPass" maxlength="64" autocomplete="${mode === 'new' ? 'new-password' : 'current-password'}"></label>
+        <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="cSave">${mode === 'new' ? 'Join' : 'Sign in'}</button></div>`;
+      $$('[data-mode]', m).forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(m, close); });
+      const go = async () => {
+        const name = $('#cName', m).value.trim(), code = $('#cCode', m).value.trim(), pass = $('#cPass', m).value;
+        if (!name || !code || !pass) { toast('Fill in all three boxes', true); return; }
+        if (pass.length < 4) { toast('Passcode needs at least 4 characters', true); return; }
         const btn = $('#cSave', m); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
         try {
           await api('ping', { code });
-          S.crew = { name, code }; store.set('crew', S.crew);
-          close(); toast('You\'re in, ' + name + '!');
+          if (mode === 'new') {
+            const r = await api('profile', { method: 'POST', code, body: { mode: 'create', name, passcode: pass } });
+            S.crew = { name: r.name, code, signedIn: true };
+          } else {
+            const r = await api('profile', { method: 'POST', code, body: { mode: 'signin', name, passcode: pass } });
+            S.owner = r.owner; store.set('owner', S.owner);
+            S.crew = { name: r.name, code, signedIn: true };
+          }
+          store.set('crew', S.crew); await computeVid();
+          close(); toast(mode === 'new' ? 'You\'re in, ' + S.crew.name + '!' : 'Signed in as ' + S.crew.name);
+          await pullMe(true);
           S.crewLoaded = false; await loadCrew(); if (after) after();
         } catch (err) {
-          btn.disabled = false; btn.textContent = 'Join';
+          btn.disabled = false; btn.textContent = mode === 'new' ? 'Join' : 'Sign in';
           toast(err.message === 'Failed to fetch' ? 'Can\'t reach the crew server' : err.message, true);
         }
       };
-      $('#cSave', m).onclick = save;
-      m.querySelectorAll('input').forEach(i => i.onkeydown = (e) => { if (e.key === 'Enter') save(); });
-      const leave = $('#cLeave', m);
-      if (leave) leave.onclick = () => { S.crew = null; store.set('crew', null); setSync(''); close(); render(); };
+      $('#cSave', m).onclick = go;
+      m.querySelectorAll('input').forEach(i => i.onkeydown = (e) => { if (e.key === 'Enter') go(); });
+      setTimeout(() => { const f = $('#cName', m); if (f && !f.value) f.focus(); else { const p = $('#cPass', m); if (p) p.focus(); } }, 30);
+    };
+    modal('', draw);
+  }
+
+  // For people who joined before passcodes existed (v1.0/1.1)
+  function setPasscode() {
+    modal(`<h2>Set a passcode</h2>
+      <p class="lead">Add a passcode to <b>${esc(S.crew.name)}</b> so you can sign in on your other devices and keep your recipes, rank and posts with you.</p>
+      <label class="field"><span>Passcode (4+ characters)</span><input type="password" id="pNew" maxlength="64" autocomplete="new-password"></label>
+      <div class="actions"><button class="btn" data-close>Later</button><button class="btn primary" id="pGo">Save passcode</button></div>`,
+    (m, close) => {
+      $('#pGo', m).onclick = async () => {
+        const pass = $('#pNew', m).value;
+        if (pass.length < 4) { toast('Passcode needs at least 4 characters', true); return; }
+        try {
+          await api('profile', { method: 'POST', body: { mode: 'create', name: S.crew.name, passcode: pass } });
+          S.crew.signedIn = true; store.set('crew', S.crew); close(); toast('Passcode saved'); saveMe(); render();
+        } catch (err) { toast(err.message, true); }
+      };
     });
   }
 
-  function shareToCrew(product, ings) {
-    if (!S.crew) { joinCrew(() => shareToCrew(product, ings)); return; }
+  function openAccount() {
+    if (!S.crew) { joinCrew(); return; }
+    modal(`<h2>👤 ${esc(S.crew.name)}</h2>
+      <p class="lead">${signedIn() ? 'Signed in on this device. Your rank and My Recipes sync to your other devices.' : 'You joined before passcodes existed. Set one to use your account on other devices.'}</p>
+      ${signedIn() ? `
+        <label class="field"><span>Change passcode: current</span><input type="password" id="aOld" maxlength="64" autocomplete="current-password"></label>
+        <label class="field"><span>New passcode</span><input type="password" id="aNew" maxlength="64" autocomplete="new-password"></label>
+        <button class="btn sm" id="aChange">Change passcode</button>` : '<button class="btn primary" id="aSet">Set a passcode</button>'}
+      <div class="actions" style="margin-top:18px"><button class="btn ghost danger" id="aOut">Sign out on this device</button><button class="btn" data-close>Close</button></div>`,
+    (m, close) => {
+      const set = $('#aSet', m); if (set) set.onclick = () => { close(); setPasscode(); };
+      const ch = $('#aChange', m);
+      if (ch) ch.onclick = async () => {
+        try {
+          await api('profile', { method: 'POST', body: { mode: 'change', name: S.crew.name, passcode: $('#aOld', m).value, newPasscode: $('#aNew', m).value } });
+          toast('Passcode changed'); close();
+        } catch (err) { toast(err.message, true); }
+      };
+      $('#aOut', m).onclick = () => {
+        if (!signedIn() && !confirm('You have no passcode yet, so you won\'t be able to get back into this name or delete its posts. Sign out anyway?')) return;
+        S.crew = null; store.set('crew', null);
+        S.owner = randToken(); store.set('owner', S.owner); computeVid();
+        S.recipes = []; store.set('recipes', []); store.set('meUpdated', 0);
+        S.mine = new Set(); store.set('mine', []); S.voted = new Set(); store.set('voted', []);
+        setSync(''); close(); render(); toast('Signed out');
+      };
+    });
+  }
+
+  function shareToCrew(product, ings, preset = {}) {
+    if (!S.crew) { joinCrew(() => shareToCrew(product, ings, preset)); return; }
     const r = E.mix(product, ings);
     modal(`
       <h2>Share with crew</h2>
       <p class="lead">${esc(G.PRODUCTS[product].name)} · ${ings.length} mixes · <b class="money">${money(r.price)}</b></p>
       ${pills(r.effects)}
       <div style="height:14px"></div>
-      <label class="field"><span>Name it</span><input type="text" id="sName" maxlength="40" placeholder="e.g. Zombie Kush"></label>
-      <label class="field"><span>Note (optional)</span><textarea id="sNote" maxlength="200" placeholder="Who buys it, tips, etc."></textarea></label>
+      <label class="field"><span>Name it</span><input type="text" id="sName" maxlength="40" placeholder="e.g. Zombie Kush" value="${esc(preset.name || '')}"></label>
+      <label class="field"><span>Note (optional)</span><textarea id="sNote" maxlength="200" placeholder="Who buys it, tips, etc.">${esc(preset.note || '')}</textarea></label>
       <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sGo">Share</button></div>`,
     (m, close) => {
       $('#sGo', m).onclick = async () => {
@@ -539,13 +686,72 @@
     });
   }
 
+  /* ---------------- My Recipes & editing ---------------- */
+  const newRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function recipeForm(title, preset, onSave) {
+    modal(`<h2>${esc(title)}</h2>
+      ${preset.product ? `<p class="lead">${esc(G.PRODUCTS[preset.product].name)} · ${preset.ings.length} mix${preset.ings.length === 1 ? '' : 'es'} · <b class="money">${money(E.mix(preset.product, preset.ings).price)}</b></p>` : ''}
+      <label class="field"><span>Name</span><input type="text" id="rName" maxlength="40" value="${esc(preset.name || '')}" placeholder="e.g. Zombie Kush"></label>
+      <label class="field"><span>Note (optional)</span><textarea id="rNote" maxlength="200" placeholder="Who buys it, what it sold for, etc.">${esc(preset.note || '')}</textarea></label>
+      <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="rGo">Save</button></div>`,
+    (m, close) => {
+      const go = async () => {
+        const name = $('#rName', m).value.trim();
+        if (!name) { toast('Give it a name', true); return; }
+        const ok = await onSave({ name, note: $('#rNote', m).value.trim() });
+        if (ok !== false) close();
+      };
+      $('#rGo', m).onclick = go;
+      $('#rName', m).onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    });
+  }
+  function saveNewRecipe(product, ings, preset = {}) {
+    recipeForm('Save to My Recipes', { product, ings, name: preset.name, note: preset.note }, ({ name, note }) => {
+      const r = { id: newRid(), name, note, product, ings: ings.slice(), t: Date.now() };
+      S.recipes.unshift(r); saveMe();
+      S.lab.edit = { kind: 'mine', id: r.id }; saveLab();
+      render(); toast('Saved to My Recipes' + (signedIn() ? '' : ' (this device only until you join the crew)'));
+    });
+  }
+  async function saveCrewMix(item, patch) {
+    try {
+      const body = { name: patch.name ?? item.n, note: patch.note ?? item.note, product: patch.product ?? item.p, ingredients: patch.ings ?? item.i };
+      const { item: updated } = await api('mixes/' + item.id, { method: 'PUT', body });
+      const i = S.crewMixes.findIndex(x => x.id === item.id); if (i >= 0) S.crewMixes[i] = updated;
+      store.set('crewMixesCache', S.crewMixes);
+      return true;
+    } catch (err) { toast(err.message, true); return false; }
+  }
+  function editTarget() {
+    const ed = S.lab.edit; if (!ed) return null;
+    if (ed.kind === 'mine') { const r = S.recipes.find(x => x.id === ed.id); return r ? { kind: 'mine', name: r.name, item: r } : null; }
+    const c = S.crewMixes.find(x => x.id === ed.id); return c ? { kind: 'crew', name: c.n, item: c } : null;
+  }
+  async function saveEditChanges() {
+    const tg = editTarget(); if (!tg) return;
+    if (tg.kind === 'mine') {
+      Object.assign(tg.item, { product: S.lab.product, ings: S.lab.ings.slice(), t: Date.now() }); saveMe();
+      toast('Updated "' + tg.name + '"'); render();
+    } else if (await saveCrewMix(tg.item, { product: S.lab.product, ings: S.lab.ings.slice() })) { toast('Updated "' + tg.name + '" for the crew'); render(); }
+  }
+  function renderMine() {
+    if (!S.recipes.length) return `<div class="empty"><b>No saved recipes yet</b>Build a mix in the Mix Lab and tap <b style="display:inline">💾 Save</b>. ${signedIn() ? 'They sync to all your devices.' : 'Join the crew with a passcode to keep them on all your devices.'}</div>`;
+    const list = S.recipes.filter(r => S.libProduct === 'all' || r.product === S.libProduct);
+    return `<div class="cards">${list.map(r => mixCard({ product: r.product, ings: r.ings, name: r.name, note: r.note }, {
+      sub: `<span>saved ${timeAgo(r.t)}</span>`,
+      open: `data-open-mine="${r.id}"`,
+      buttons: `<button class="btn sm" data-rename="${r.id}" title="Rename or change the note">✏️</button><button class="btn sm danger" data-rdel="${r.id}" title="Delete">🗑</button><button class="btn sm" data-rshare="${r.id}" title="Share with crew">📤</button>`,
+    })).join('')}</div>`;
+  }
+
   function renderCrew() {
     if (!CFG.syncUrl) return `<div class="empty"><b>Crew sync isn't set up</b>Add the Worker address to config.js.</div>`;
     const head = `<div class="page-head"><div><h1>Crew</h1><p>Mixes and tips shared by your friends.</p></div>
-      <div class="chips">${S.crew ? `<button class="btn sm" data-c="refresh">${S.crewLoading ? '<span class="spinner"></span>' : '⟳'} Refresh</button><button class="btn sm" data-c="join">👤 ${esc(S.crew.name)}</button>` : ''}</div></div>`;
-    if (!S.crew) return head + `<div class="crew-banner"><div><h3>Join your crew</h3><p>Enter your name and the crew code to see everyone's mixes and share your own.</p></div><button class="btn primary" data-c="join">Join crew</button></div>
+      <div class="chips">${S.crew ? `<button class="btn sm" data-c="refresh">${S.crewLoading ? '<span class="spinner"></span>' : '⟳'} Refresh</button><button class="btn sm" data-c="account">👤 ${esc(S.crew.name)}${signedIn() ? '' : ' ⚠'}</button>` : ''}</div></div>`;
+    if (!S.crew) return head + `<div class="crew-banner"><div><h3>Join your crew</h3><p>New here? Pick a name and passcode. Already joined on another device? Sign in to bring your recipes over.</p></div><div class="chips"><button class="btn" data-c="signin">I've joined before</button><button class="btn primary" data-c="join">Join crew</button></div></div>
       <div class="empty"><b>Nothing to show yet</b>Once you join, shared mixes and tips show up here.</div>`;
-    const err = S.crewError ? `<div class="ver-note" style="border-color:#7a3438;color:#ffb0b0">${esc(S.crewError)}</div>` : '';
+    const err = (S.crewError ? `<div class="ver-note" style="border-color:#7a3438;color:#ffb0b0">${esc(S.crewError)}</div>` : '')
+      + (signedIn() ? '' : `<div class="crew-banner"><div><h3>🔐 Set a passcode</h3><p>Add a passcode so you can sign in on your phone and PC and keep your recipes, rank and posts with you.</p></div><button class="btn primary" data-c="setpass">Set passcode</button></div>`);
     const tabs = `<div class="filters"><div class="tabs"><button class="${S.crewTab === 'mixes' ? 'on' : ''}" data-ct="mixes">🧪 Mixes (${S.crewMixes.length})</button><button class="${S.crewTab === 'tips' ? 'on' : ''}" data-ct="tips">💬 Tips (${S.crewTips.length})</button></div></div>`;
     if (S.crewTab === 'tips') return head + err + tabs + renderTips();
 
@@ -554,9 +760,9 @@
     const sorts = { new: (a, b) => b.t - a.t, top: (a, b) => (b.v - a.v) || (b.t - a.t), price: (a, b) => val(b).price - val(a).price, profit: (a, b) => val(b).profit - val(a).profit };
     list = list.slice().sort(sorts[S.crewSort] || sorts.new);
     const cards = list.map(m => {
-      const voted = S.voted.has(m.id);
-      const buttons = `<button class="btn sm vote ${voted ? 'on' : ''}" data-vote="${m.id}" title="Vote">👍 ${m.v || 0}</button>${S.mine.has(m.id) ? `<button class="btn sm danger" data-del="${m.id}" title="Delete">🗑</button>` : ''}<button class="btn sm" data-clink="${m.p}|${m.i.join(',')}" title="Copy link">🔗</button>`;
-      return mixCard({ product: m.p, ings: m.i, name: m.n, note: m.note }, { sub: `<span>by <b style="color:var(--text)">${esc(m.a)}</b> · ${timeAgo(m.t)}</span>`, buttons });
+      const voted = hasVoted(m), mine = isMine(m);
+      const buttons = `<button class="btn sm vote ${voted ? 'on' : ''}" data-vote="${m.id}" title="Vote">👍 ${m.v || 0}</button>${mine ? `<button class="btn sm" data-cedit="${m.id}" title="Rename or change the note">✏️</button><button class="btn sm danger" data-del="${m.id}" title="Delete">🗑</button>` : `<button class="btn sm" data-csave="${m.id}" title="Save to My Recipes">💾</button>`}<button class="btn sm" data-clink="${m.p}|${m.i.join(',')}" title="Copy link">🔗</button>`;
+      return mixCard({ product: m.p, ings: m.i, name: m.n, note: m.note }, { sub: `<span>by <b style="color:var(--text)">${esc(m.a)}</b>${mine ? ' (you)' : ''} · ${timeAgo(m.t)}${m.e ? ' · edited' : ''}</span>`, buttons, open: mine ? `data-open-crew="${m.id}"` : '' });
     }).join('');
     return head + err + tabs + `
       <div class="filters">${productChips(S.crewProduct, 'cp')}</div>
@@ -580,7 +786,7 @@
       ${tips.length ? `<div class="tips">${tips.map(t => `
         <div class="tip"><div class="tip-tag">${esc(TIP_TAGS[t.tag] || 'General')}</div><p>${esc(t.text)}</p>
         <div class="card-foot"><span class="muted" style="font-size:12.5px">${esc(t.a)} · ${timeAgo(t.t)}</span>
-        <div class="left"><button class="btn sm vote ${S.voted.has(t.id) ? 'on' : ''}" data-tvote="${t.id}">👍 ${t.v || 0}</button>${S.mine.has(t.id) ? `<button class="btn sm danger" data-tdel="${t.id}">🗑</button>` : ''}</div></div></div>`).join('')}</div>`
+        <div class="left"><button class="btn sm vote ${hasVoted(t) ? 'on' : ''}" data-tvote="${t.id}">👍 ${t.v || 0}</button>${isMine(t) ? `<button class="btn sm danger" data-tdel="${t.id}">🗑</button>` : ''}</div></div></div>`).join('')}</div>`
         : `<div class="empty"><b>No tips yet</b>Be the first.</div>`}`;
   }
   bind.crew = (v) => {
@@ -589,6 +795,14 @@
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
       if (d.c === 'join') joinCrew();
+      if (d.c === 'signin') joinCrew(null, 'back');
+      if (d.c === 'account') openAccount();
+      if (d.c === 'setpass') setPasscode();
+      if (d.cedit) {
+        const item = S.crewMixes.find(x => x.id === d.cedit); if (!item) return;
+        recipeForm('Edit shared recipe', { product: item.p, ings: item.i, name: item.n, note: item.note }, async (p) => { const ok = await saveCrewMix(item, p); if (ok) { render(); toast('Updated for the crew'); } return ok; });
+      }
+      if (d.csave) { const item = S.crewMixes.find(x => x.id === d.csave); if (item) saveNewRecipe(item.p, item.i, { name: item.n, note: item.note }); }
       if (d.c === 'refresh') loadCrew();
       if (d.ct) { S.crewTab = d.ct; render(); }
       if (d.cp) { S.crewProduct = d.cp; render(); }
@@ -598,6 +812,7 @@
         try {
           const { item, voted } = await api(`${kind}/${id}/vote`, { method: 'POST' });
           voted ? S.voted.add(id) : S.voted.delete(id); store.set('voted', [...S.voted]);
+          if (!Array.isArray(item.vs)) delete item.vs;
           const arr = S[listKey]; const i = arr.findIndex(x => x.id === id); if (i >= 0) arr[i] = item;
           render();
         } catch (err) { t.disabled = false; toast(err.message, true); }
@@ -752,7 +967,7 @@
     (m, close) => {
       $('.sheet', m).addEventListener('click', (e) => {
         const t = e.target.closest('[data-rank]'); if (!t) return;
-        S.rank = t.dataset.rank === 'all' ? null : +t.dataset.rank; store.set('rank', S.rank);
+        S.rank = t.dataset.rank === 'all' ? null : +t.dataset.rank; saveMe();
         close(); render(); toast(S.rank === null ? 'Showing everything' : 'Rank set to ' + G.RANK_LIST[S.rank]);
       });
     });
@@ -768,7 +983,8 @@
         <li><b>Find a recipe</b>: pick the effects a customer likes and get the cheapest way to make them.</li>
         <li><b>Max profit</b>: finds the most valuable mix for the product you picked.</li>
         <li><b>⭐ My rank</b> (top right): dims what you haven't unlocked yet.</li>
-        <li><b>Crew</b>: join with the crew code to share mixes and tips with friends.</li>
+        <li><b>💾 Save</b> keeps a mix in <b>My Recipes</b> (Best Mixes tab) with your own name and note. Open one, change the steps and tap <b>Save changes</b> to update it.</li>
+        <li><b>Crew</b>: join with the crew code and your own passcode to share mixes and tips. Use <b>I've joined before</b> on a new device to bring your recipes and rank over.</li>
         <li>Add it to your phone's home screen: browser menu → <b>Add to Home screen</b>. It works offline too.</li>
       </ul>
       <h2 style="font-size:16px;margin-top:8px">What's new</h2>${news}
@@ -787,6 +1003,8 @@
   $('#helpBtn').onclick = () => openHelp(false);
   window.addEventListener('hashchange', onRoute);
   tickClock(); setInterval(tickClock, 15000);
+  computeVid().then(() => { if (S.route === 'crew') render(); });
+  if (signedIn()) pullMe(false);
   setSync(S.crew ? '' : '');
   onRoute();
   if (S.crew) loadCrew(true);

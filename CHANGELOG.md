@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 — v1.2.0 passcodes, My Recipes and editing
+
+- Join the crew with your name and a personal passcode. "I've joined before" signs you in on another device and brings your recipes, rank, votes and post ownership with you.
+- People who joined on v1.0/1.1 get a prompt to set a passcode.
+- My Recipes: save named mixes with notes from the Mix Lab (💾 Save), find them under Best Mixes → My Recipes. Synced through the Worker when signed in.
+- Editing: rename recipes and change notes, or open one in the Lab, change the steps and tap Save changes. Works for your own shared crew mixes too ("edited" shows on the card).
+- Save any crew mix to My Recipes with 💾.
+- Account popup (tap your name): change passcode or sign out on this device.
+- Worker 1.2.0: profile, me and edit (PUT) endpoints; ownership and votes stored per person instead of per device. Needs `npx wrangler deploy`.
+- Small fixes: toasts sit above the phone dock; price labels don't wrap on phones.
+
 ## 2026-12 — v1.1.0 game item art
 
 - Added the real in-game icons for all 16 ingredients and 7 products (in `img/`), used in the Mix Lab, recipes, cards, Reference and filters.

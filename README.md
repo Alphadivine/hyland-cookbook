@@ -12,7 +12,9 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Max profit**: finds the most valuable mix for a product within a step limit.
 - **My rank**: set your rank to dim locked ingredients and products, and keep the tools to what you can buy.
 - **Best Mixes**: 35 tested recipes from first mix to endgame, filterable by product, stage and what you can make.
-- **Crew**: join with a shared crew code, share mixes, post tips, vote, and delete your own posts.
+- **Crew**: join with the shared crew code and your own passcode, share mixes, post tips, vote, and edit or delete your own posts.
+- **My Recipes**: save named mixes with notes, rename them, or open them in the Lab and save new steps.
+- **Any device**: sign in with your name and passcode on your phone or PC and your recipes, rank, votes and posts come with you.
 - **Share links**: any mix can be shared as a link that opens it in the Mix Lab.
 - **Reference**: all 34 effects (value, how to get each one), all 16 ingredients with their conversions, all 7 products.
 - **Guide**: ranks, regions and dealers, how to make each product, suppliers, properties, employees. Searchable.
@@ -41,4 +43,4 @@ Each ingredient first converts effects already in the mix (checked against the m
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 21, 2026 (v1.1.0)_
+_Last updated: December 21, 2026 (v1.2.0)_
