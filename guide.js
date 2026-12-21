@@ -131,23 +131,11 @@ window.GUIDE = [
     },
   },
   {
-    id: 'property', title: 'Properties & businesses', icon: '🏠',
-    table: {
-      head: ['Property', 'Price', 'Notes'],
-      rows: [
-        ['Motel Room', 'Daily rent', 'Starting spot'],
-        ['Sweatshop', '$800', 'Small Westville room, a couple of employees'],
-        ['Storage Unit', '$5,000', 'Storage, very limited space'],
-        ['Bungalow', '$6,000', 'Solid first real lab'],
-        ['Barn', '$25,000', 'Big grow space, loading bays, up to 10 employees'],
-        ['Docks Warehouse', '$50,000', 'Biggest production space'],
-        ['Laundromat', '$4,000', 'Business: launders cash'],
-        ['Post Office', '$10,000', 'Business: launders cash'],
-        ['Car Wash', '$20,000', 'Business: launders cash'],
-        ['Taco Ticklers', '$50,000', 'Business: launders the most cash'],
-      ],
-    },
+    id: 'property', title: 'Employees & property', icon: '🏠',
     blocks: [
+      { h: 'Properties & businesses', list: [
+        'Full details (prices, employees, loading bays, laundering, and a laundering calculator) are in the 🏠 Property tab.',
+      ]},
       { h: 'Employees', list: [
         'Botanist (grows), Chemist (runs chemistry, ovens, cauldrons and mixing stations), Packager (bags and moves product), Cleaner (trash).',
         'Use the Management Clipboard to assign stations. Employees get paid daily, so keep cash in their briefcase.',

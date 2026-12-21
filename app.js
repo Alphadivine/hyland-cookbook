@@ -1,8 +1,13 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const WHATS_NEW = [
+    { v: '1.3.0', date: 'Dec 21, 2026', items: [
+      'New 🏠 Property tab: every property and business with price, location, employees, loading bays and laundering per day.',
+      'Laundering calculator: enter your dirty cash and see how many days your businesses need, and which purchase would speed it up most.',
+      'Tick what you own. Your list syncs to your other devices when you\'re signed in.',
+    ]},
     { v: '1.2.0', date: 'Dec 21, 2026', items: [
       'Passcodes: sign in on your phone and PC with your name and passcode. Your recipes, rank, votes and posts come with you.',
       'My Recipes: tap 💾 Save in the Mix Lab to keep a named mix for yourself. Find them under Best Mixes → My Recipes.',
@@ -23,7 +28,7 @@
     ]},
   ];
 
-  const G = window.GAME, E = window.ENGINE, LIB = window.LIBRARY, GUIDE = window.GUIDE, CFG = window.CONFIG || {};
+  const G = window.GAME, E = window.ENGINE, LIB = window.LIBRARY, GUIDE = window.GUIDE, RE = window.REALESTATE, CFG = window.CONFIG || {};
   const PIDS = Object.keys(G.PRODUCTS), IIDS = Object.keys(G.INGREDIENTS), EIDS = Object.keys(G.EFFECTS);
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -56,6 +61,7 @@
     best: { steps: 8, onlyUnlocked: true },
     toolResults: null, toolBusy: false,
     recipes: store.get('recipes', []), vid: '', libTab: 'best',
+    owned: store.get('owned', []), dirty: store.get('dirty', 25000),
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
   if (!G.PRODUCTS[S.lab.product]) S.lab = { product: 'og-kush', ings: [] };
@@ -134,7 +140,7 @@
     const h = location.hash.replace(/^#\/?/, '');
     const [path, qs] = h.split('?');
     const params = new URLSearchParams(qs || '');
-    return { route: ['lab', 'mixes', 'crew', 'ref', 'guide'].includes(path) ? path : 'lab', params };
+    return { route: ['lab', 'mixes', 'crew', 'ref', 'estate', 'guide'].includes(path) ? path : 'lab', params };
   }
   function onRoute() {
     const { route, params } = parseHash();
@@ -159,7 +165,7 @@
     const old = $('#view');
     const v = old.cloneNode(false);
     old.replaceWith(v);
-    const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, ref: renderRef, guide: renderGuide }[S.route];
+    const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, ref: renderRef, estate: renderEstate, guide: renderGuide }[S.route];
     v.innerHTML = fn();
     bind[S.route] && bind[S.route](v);
     renderRankBtn();
@@ -522,13 +528,13 @@
   // Private data (rank + My Recipes) follows you between devices when you're signed in
   let meTimer = null;
   function saveMe() {
-    store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('meUpdated', Date.now());
+    store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('owned', S.owned); store.set('meUpdated', Date.now());
     if (!signedIn()) return;
     clearTimeout(meTimer); meTimer = setTimeout(pushMe, 700);
   }
   async function pushMe() {
     if (!signedIn()) return;
-    try { const { data } = await api('me', { method: 'PUT', body: { rank: S.rank, recipes: S.recipes } }); store.set('meUpdated', data.updated); }
+    try { const { data } = await api('me', { method: 'PUT', body: { rank: S.rank, recipes: S.recipes, owned: S.owned } }); store.set('meUpdated', data.updated); }
     catch { setSync('err'); }
   }
   async function pullMe(merge) {
@@ -541,10 +547,11 @@
         S.recipes.forEach(r => { if (!byId.has(r.id)) byId.set(r.id, r); });
         S.recipes = [...byId.values()].sort((a, b) => b.t - a.t);
         if (data && data.rank !== undefined && data.rank !== null) S.rank = data.rank;
+        if (data && Array.isArray(data.owned)) S.owned = [...new Set([...data.owned, ...S.owned])];
         saveMe(); render();
       } else if (data && (data.updated || 0) > localT) {
-        S.recipes = data.recipes || []; S.rank = data.rank ?? null;
-        store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('meUpdated', data.updated);
+        S.recipes = data.recipes || []; S.rank = data.rank ?? null; S.owned = data.owned || [];
+        store.set('recipes', S.recipes); store.set('rank', S.rank); store.set('owned', S.owned); store.set('meUpdated', data.updated);
         render();
       } else if (!data || localT > (data.updated || 0)) pushMe();
     } catch { /* offline: keep local copy */ }
@@ -653,7 +660,7 @@
         if (!signedIn() && !confirm('You have no passcode yet, so you won\'t be able to get back into this name or delete its posts. Sign out anyway?')) return;
         S.crew = null; store.set('crew', null);
         S.owner = randToken(); store.set('owner', S.owner); computeVid();
-        S.recipes = []; store.set('recipes', []); store.set('meUpdated', 0);
+        S.recipes = []; store.set('recipes', []); S.owned = []; store.set('owned', []); store.set('meUpdated', 0);
         S.mine = new Set(); store.set('mine', []); S.voted = new Set(); store.set('voted', []);
         setSync(''); close(); render(); toast('Signed out');
       };
@@ -910,6 +917,79 @@
     q.oninput = () => { S.refQuery = q.value; const pos = q.selectionStart; render(); const n = $('#refQ'); n.focus(); n.setSelectionRange(pos, pos); };
   };
 
+  /* ---------------- Real Estate ---------------- */
+  const owns = (id) => S.owned.includes(id);
+  function launderPlan(cash, ids) {
+    const per = RE.businesses.filter(b => ids.includes(b.id)).reduce((t, b) => t + b.launder, 0);
+    return { per, days: per ? Math.ceil(cash / per) : null };
+  }
+  function renderEstate() {
+    const cash = Math.max(0, +S.dirty || 0);
+    const ownedBiz = RE.businesses.filter(b => owns(b.id)).map(b => b.id);
+    const plan = launderPlan(cash, ownedBiz);
+    // best single next purchase to cut the days
+    const next = RE.businesses.filter(b => !owns(b.id)).map(b => ({ b, p: launderPlan(cash, ownedBiz.concat(b.id)) }))
+      .sort((x, y) => x.p.days - y.p.days || x.b.price - y.b.price)[0];
+    const ownProps = RE.properties.filter(p => owns(p.id));
+    const fmtPrice = (x) => x.price === null ? x.priceText : money(x.price);
+    const stat = (label, val) => `<div class="re-stat"><span>${label}</span><b>${val}</b></div>`;
+    const ownBtn = (id) => `<label class="own ${owns(id) ? 'on' : ''}"><input type="checkbox" data-own="${id}" ${owns(id) ? 'checked' : ''}> ${owns(id) ? 'I own this' : 'I own this'}</label>`;
+
+    const calc = `
+      <section class="result-card re-calc">
+        <div class="section-title" style="margin-bottom:12px">🧮 Laundering calculator</div>
+        <div class="re-calc-grid">
+          <label class="field" style="margin:0"><span>Dirty cash to clean</span>
+            <div class="cash-in"><b>$</b><input type="text" inputmode="numeric" id="dirty" value="${cash.toLocaleString()}"></div></label>
+          <div><span class="muted" style="font-size:13px">Businesses counted (your ✅ ones)</span>
+            <div class="chips" style="margin-top:6px">${RE.businesses.map(b => `<button class="chip ${owns(b.id) ? 'on' : ''}" data-own-toggle="${b.id}">${b.icon} ${esc(b.name)} <small>${money(b.launder)}/day</small></button>`).join('')}</div></div>
+        </div>
+        <div class="price-row" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat"><span>Clean per day</span><b class="money" style="font-size:24px">${money(plan.per)}</b></div>
+          <div class="stat main"><span>Days needed</span><b>${plan.days === null ? '—' : plan.days}</b></div>
+          <div class="stat"><span>Per week</span><b style="font-size:24px">${money(plan.per * 7)}</b></div>
+        </div>
+        <div class="muted" style="font-size:13.5px">${!ownedBiz.length
+          ? 'Tick a business you own to start. Cheapest start: the <b style="color:var(--text)">Laundromat</b> ($4,000) cleans $2,000 a day.'
+          : next ? `Buying the <b style="color:var(--text)">${esc(next.b.name)}</b> (${money(next.b.price)}) would cut this to <b style="color:var(--money)">${next.p.days} day${next.p.days === 1 ? '' : 's'}</b>.`
+          : 'You own every business: $20,000 a day, the max.'}</div>
+      </section>`;
+
+    const props = RE.properties.map(p => `
+      <article class="card re-card ${owns(p.id) ? 'owned' : ''}">
+        <div class="card-top"><div><div class="card-title">${p.icon} ${esc(p.name)}</div><div class="card-sub">${esc(p.where)}</div></div>
+          <div class="card-price re-price"><b class="${p.price === null ? 'txt' : ''}">${fmtPrice(p)}</b><span>${esc(p.pay)}</span></div></div>
+        <div class="re-stats">${stat('Employees', p.employees ?? '?')}${stat('Loading bays', p.bays ?? '?')}</div>
+        <p class="card-note">${esc(p.desc)}</p>
+        <ul class="re-tips">${p.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <div class="card-foot">${ownBtn(p.id)}</div>
+      </article>`).join('');
+    const biz = RE.businesses.map(b => `
+      <article class="card re-card ${owns(b.id) ? 'owned' : ''}">
+        <div class="card-top"><div><div class="card-title">${b.icon} ${esc(b.name)}</div><div class="card-sub">Business · bought at Ray's</div></div>
+          <div class="card-price"><b>${money(b.price)}</b><span>launders ${money(b.launder)}/day</span></div></div>
+        <div class="re-stats">${stat('Per day', money(b.launder))}${stat('Per week', money(b.launder * 7))}</div>
+        <p class="card-note">${esc(b.desc)}</p>
+        <div class="card-foot">${ownBtn(b.id)}</div>
+      </article>`).join('');
+
+    return `<div class="page-head"><div><h1>Real Estate</h1><p>Every property and business, and how fast you can clean your cash.</p></div>
+        <div class="chips"><span class="chip on" style="--c:#5fd3b0;cursor:default">🏠 ${ownProps.length}/${RE.properties.length} properties</span><span class="chip on" style="--c:#46d16a;cursor:default">💵 ${money(plan.per)}/day laundering</span></div></div>
+      ${calc}
+      <div class="ver-note" style="margin-top:16px">🏢 ${esc(RE.ray)} ${signedIn() ? 'Your ✅ list syncs to your other devices.' : 'Join the crew with a passcode to keep your ✅ list on all your devices.'}</div>
+      <h2 class="re-h">🏠 Properties</h2><div class="cards">${props}</div>
+      <h2 class="re-h">💵 Businesses (money laundering)</h2><div class="cards">${biz}</div>
+      <section class="g-section" style="margin-top:18px"><h2>🧼 How laundering works</h2><ul>${RE.laundering.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+  }
+  bind.estate = (v) => {
+    const toggle = (id) => { S.owned = owns(id) ? S.owned.filter(x => x !== id) : S.owned.concat(id); saveMe(); render(); };
+    v.addEventListener('change', (e) => { if (e.target.dataset.own) toggle(e.target.dataset.own); });
+    v.addEventListener('click', (e) => { const t = e.target.closest('[data-own-toggle]'); if (t) toggle(t.dataset.ownToggle); });
+    const d = $('#dirty', v);
+    d.addEventListener('change', () => { S.dirty = Math.min(1e9, +d.value.replace(/[^0-9]/g, '') || 0); store.set('dirty', S.dirty); render(); });
+    d.addEventListener('keydown', (e) => { if (e.key === 'Enter') d.blur(); });
+  };
+
   /* ---------------- Guide ---------------- */
   function hl(text, q) {
     const safe = esc(text);
@@ -982,6 +1062,7 @@
         <li>Tap a step in the recipe to remove it. <b>🔗 Link</b> copies a link that opens the same mix for anyone.</li>
         <li><b>Find a recipe</b>: pick the effects a customer likes and get the cheapest way to make them.</li>
         <li><b>Max profit</b>: finds the most valuable mix for the product you picked.</li>
+        <li><b>🏠 Property</b>: every property and business, a laundering calculator, and a ✅ list of what you own.</li>
         <li><b>⭐ My rank</b> (top right): dims what you haven't unlocked yet.</li>
         <li><b>💾 Save</b> keeps a mix in <b>My Recipes</b> (Best Mixes tab) with your own name and note. Open one, change the steps and tap <b>Save changes</b> to update it.</li>
         <li><b>Crew</b>: join with the crew code and your own passcode to share mixes and tips. Use <b>I've joined before</b> on a new device to bring your recipes and rank over.</li>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12 — v1.3.0 Real Estate tab
+
+- New 🏠 Property tab (`realestate.js`): all 7 properties (Motel, Sweatshop, Storage Unit, Bungalow, Barn, Docks Warehouse, Hyland Manor) with price, how you pay, location, employees, loading bays and tips; all 4 businesses with price and laundering per day/week.
+- Laundering calculator: enter dirty cash, count your businesses, see cleaned per day/week, days needed, and which purchase would cut the days most.
+- "I own this" checklist, synced through the Worker with your rank and recipes.
+- Guide's property table now points to the Property tab.
+- Worker 1.3.0 stores the owned list. Needs `npx wrangler deploy`.
+
 ## 2026-12 — v1.2.0 passcodes, My Recipes and editing
 
 - Join the crew with your name and a personal passcode. "I've joined before" signs you in on another device and brings your recipes, rank, votes and post ownership with you.
