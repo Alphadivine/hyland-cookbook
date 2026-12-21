@@ -1,4 +1,5 @@
 /* Hyland Cookbook — properties and businesses (Schedule I v0.4.x).
+   Laundering limits updated for v0.4.7 (Post Office 5k, Car Wash 8k, Taco Ticklers 12k, Hyland Medical added).
    Everything except the Motel, Sweatshop and Manor is bought from Ray's Realty. */
 
 window.REALESTATE = {
@@ -35,18 +36,20 @@ window.REALESTATE = {
   ],
   businesses: [
     { id: 'laundromat', name: 'Laundromat', icon: '🧺', price: 4000, launder: 2000,
-      desc: 'The cheapest front. Cleans half its price every day, the best value per dollar.' },
-    { id: 'postoffice', name: 'Post Office', icon: '📮', price: 10000, launder: 4000,
-      desc: 'Doubles the Laundromat\'s capacity. Natural next step once you hit the ATM cap.' },
-    { id: 'carwash', name: 'Car Wash', icon: '🚗', price: 20000, launder: 6000,
-      desc: 'Big mid-game capacity, close to Ray\'s Realty.' },
-    { id: 'tacoticklers', name: 'Taco Ticklers', icon: '🌮', price: 50000, launder: 8000,
-      desc: 'Highest capacity, by the skate park in the town center. Use the staff door by the counter.' },
+      desc: 'The cheapest front, and tied to a tutorial quest. Cleans half its price every day, the best value per dollar.' },
+    { id: 'postoffice', name: 'Post Office', icon: '📮', price: 10000, launder: 5000,
+      desc: 'Same value per dollar as the Laundromat ($5,000 a day since v0.4.7). Natural next step once you hit the ATM cap.' },
+    { id: 'carwash', name: 'Car Wash', icon: '🚗', price: 20000, launder: 8000,
+      desc: 'Big mid-game capacity ($8,000 a day since v0.4.7), close to Ray\'s Realty.' },
+    { id: 'tacoticklers', name: 'Taco Ticklers', icon: '🌮', price: 50000, launder: 12000,
+      desc: '$12,000 a day since v0.4.7. By the skate park in the town center. Use the staff door by the counter.' },
+    { id: 'hylandmedical', name: 'Hyland Medical', icon: '🏥', price: 80000, launder: 18000,
+      desc: 'Added in v0.4.7, in Uptown. The biggest capacity but the worst value per dollar, so buy it last.' },
   ],
   laundering: [
     'Businesses don\'t make money on their own. They turn cash into bank money so you can buy properties, vehicles and anything else that needs card.',
     'Inside each business there\'s a laundering spot. Drop cash in and it clears into your bank account over about 24 in-game hours, up to that business\'s daily limit.',
     'ATMs also take cash, but only up to a weekly limit. Laundering gets around it.',
-    'Limits add up: own all four and you can clean $20,000 a day.',
+    'Limits add up: own all five and you can clean $45,000 a day.',
   ],
 };

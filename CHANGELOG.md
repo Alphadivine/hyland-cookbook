@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12 — v1.7.1 laundering limits for v0.4.7
+
+- Laundering limits updated to v0.4.7's patch notes: Post Office $4,000 → $5,000, Car Wash $6,000 → $8,000, Taco Ticklers $8,000 → $12,000 a day.
+- Added Hyland Medical (Uptown, $80,000, launders $18,000 a day) to the Property tab, laundering calculator and "I own this" list. All five businesses together launder $45,000 a day.
+- Worker 1.7.1 accepts Hyland Medical in the owned list. Needs `npx wrangler deploy`.
+
+## 2026-12 — v1.7.0 Cook this, reorder, compare, patch notice
+
+- 🍳 Cook this (Mix Lab, Best Mixes, My Recipes, Crew, Compare): a shopping list for a recipe. Set how many units, pick pots or tents for weed/coke, and get the mix ingredients plus base supplies (seeds, Pseudo/Acid/Phosphorus, spore kits, coca seeds + gasoline) grouped by where to buy them, with total cost, sell value and profit. Tick items off as you shop; the list stays until you delete it and opens from 🛒 at the top.
+- Mix Lab steps can be reordered: drag ⋮⋮ (mouse or touch) or use ▲▼ in Step by step.
+- ⚖️ Compare up to 3 recipes side by side: sell price, cost, profit, mixes, rank needed, steps and an effects table, with the best of each highlighted.
+- Game patch notice: the Worker reads Schedule I's Steam announcements (cached 3 hours) and the app shows a banner when a released version is newer than the app's game data. Betas are skipped. Dismiss with "Got it".
+- Game data checked against v0.4.7 (Special Customers): mixing rules unchanged, so the data version is now v0.4.7. (Its laundering changes are in v1.7.1.)
+- Worker 1.7.0 adds `GET /api/patch`. Needs `npx wrangler deploy`.
+
 ## 2026-12 — v1.6.0 layouts per drug
 
 - Layouts now follow the drug picked at the top of Production: every property has its own Weed, Meth, Shrooms and Cocaine layout (24 suggested layouts). Before, switching drug kept showing the same layout.

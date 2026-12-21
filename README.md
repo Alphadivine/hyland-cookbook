@@ -10,6 +10,10 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Price preview**: every ingredient tile shows how much it would change the sell price before you add it.
 - **Find a recipe**: pick up to 4 effects (a customer's favorites) and get the cheapest recipes that make them.
 - **Max profit**: finds the most valuable mix for a product within a step limit.
+- **Reorder steps**: drag or use ▲▼ in the Mix Lab's step list to change the mixing order.
+- **Cook this**: a shopping list for any recipe (mix ingredients plus base supplies, grouped by shop) with cost and profit, which you tick off as you buy.
+- **Compare**: up to 3 recipes side by side (price, cost, profit, mixes, effects).
+- **Patch notice**: a banner when Schedule I releases an update newer than the app's game data.
 - **My rank**: set your rank to dim locked ingredients and products, and keep the tools to what you can buy.
 - **Best Mixes**: 35 tested recipes from first mix to endgame, filterable by product, stage and what you can make.
 - **Crew**: join with the shared crew code and your own passcode, share mixes, post tips, vote, and edit or delete your own posts.
@@ -47,4 +51,4 @@ Each ingredient first converts effects already in the mix (checked against the m
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 21, 2026 (v1.6.0)_
+_Last updated: December 21, 2026 (v1.7.0)_

@@ -1,5 +1,6 @@
 /* Hyland Cookbook — game data for Schedule I
    Mixing data: v0.4.x (mixing rules unchanged since launch; Shrooms added in v0.4.2).
+   Checked against v0.4.7 (Special Customers, Oct 2026): no mixing changes in its patch notes (its laundering changes are in realestate.js).
    Sell price = base price x (1 + sum of effect multipliers). */
 
 window.GAME = (() => {
@@ -81,5 +82,5 @@ window.GAME = (() => {
     return RANKS.indexOf(m[1]) * 5 + ROMAN.indexOf(m[2]);
   };
 
-  return { EFFECTS, INGREDIENTS, PRODUCTS, RANKS, RANK_LIST, rankIndex, VERSION: 'v0.4.6' };
+  return { EFFECTS, INGREDIENTS, PRODUCTS, RANKS, RANK_LIST, rankIndex, VERSION: 'v0.4.7' };
 })();

@@ -1,8 +1,18 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.7.1';
   const WHATS_NEW = [
+    { v: '1.7.1', date: 'Dec 21, 2026', items: [
+      'Laundering limits updated for v0.4.7: Post Office $5,000, Car Wash $8,000, Taco Ticklers $12,000 a day.',
+      'Added Hyland Medical ($80,000, launders $18,000 a day) to the Property tab, the laundering calculator and the "I own this" list.',
+    ]},
+    { v: '1.7.0', date: 'Dec 21, 2026', items: [
+      '🍳 Cook this: a shopping list for any recipe. Set how many you\'re making and get the mix ingredients plus base supplies, grouped by where to buy them, with total cost and profit. Tick items off as you shop (🛒 at the top).',
+      'Reorder Mix Lab steps: drag ⋮⋮ or use ▲▼ in Step by step.',
+      '⚖️ Compare up to 3 recipes side by side: price, cost, profit, mixes and effects.',
+      'A banner now tells you when Schedule I gets a new update, so you know some numbers might be off.',
+    ]},
     { v: '1.6.0', date: 'Dec 21, 2026', items: [
       'Layouts now follow the drug: every property has its own Weed, Meth, Shrooms and Cocaine layout (24 in all). Pick the drug at the top of Production.',
       'Properties that are a poor fit for a drug still get a working layout, with a ⚠️ note on why another one is better.',
@@ -80,6 +90,7 @@
     recipes: store.get('recipes', []), vid: '', libTab: 'best',
     owned: store.get('owned', []), dirty: store.get('dirty', 25000),
     prod: store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }),
+    cook: store.get('cook', null), compare: store.get('compare', []),
     myLayouts: store.get('myLayouts', {}), crewLayouts: store.get('crewLayoutsCache', []), layoutEdit: null, layoutView: 'mine',
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
@@ -238,7 +249,9 @@
         ...s.changes.map(([f, t]) => `<span class="c">${esc(G.EFFECTS[f].name)} → ${esc(G.EFFECTS[t].name)}</span>`),
         s.addedBase ? `<span class="${G.EFFECTS[ing.effect].bad ? 'b' : 'a'}">+ ${esc(G.EFFECTS[ing.effect].name)}</span>` : `<span class="f">${s.effects.includes(ing.effect) ? 'already had ' : 'no room for '}${esc(G.EFFECTS[ing.effect].name)}</span>`,
       ].join('');
-      return `<div class="step"><span class="n">${n + 1}</span><div><div class="what">${gi(s.ing)} ${esc(ing.name)}</div><div class="chg">${chg}</div></div><div class="p">${money(s.price)}<small>${money(s.cost)} in</small></div></div>`;
+      const last = r.steps.length - 1;
+      return `<div class="step" data-si="${n}"><span class="drag" data-drag="${n}" title="Drag to move this step" aria-hidden="true">⋮⋮</span><span class="n">${n + 1}</span><div><div class="what">${gi(s.ing)} ${esc(ing.name)}</div><div class="chg">${chg}</div></div><div class="p">${money(s.price)}<small>${money(s.cost)} in</small></div>
+        <div class="mv"><button class="btn sm ghost" data-up="${n}" ${n ? '' : 'disabled'} aria-label="Move step ${n + 1} up">▲</button><button class="btn sm ghost" data-down="${n}" ${n < last ? '' : 'disabled'} aria-label="Move step ${n + 1} down">▼</button></div></div>`;
     }).join('');
 
     S.prevEffects = r.effects.slice();
@@ -283,9 +296,11 @@
               <button class="btn sm" data-act="link" ${L.ings.length ? '' : 'disabled'}>🔗 Link</button>
               <button class="btn sm" data-act="save" ${L.ings.length ? '' : 'disabled'}>💾 Save${editTarget() ? ' as new' : ''}</button>
               <button class="btn sm primary" data-act="share" ${L.ings.length ? '' : 'disabled'}>Share with crew</button>
+              <button class="btn sm" data-act="cook">🍳 Cook this</button>
+              <button class="btn sm" data-act="compare" ${L.ings.length ? '' : 'disabled'}>⚖️ ${inCompare(L.product, L.ings) ? 'In compare' : 'Compare'}</button>
             </div>
           </section>
-          ${r.steps.length ? `<section class="panel panel-pad"><div class="section-title">Step by step</div><div class="steps">${steps}</div></section>` : ''}
+          ${r.steps.length ? `<section class="panel panel-pad"><div class="section-title"><span>Step by step</span>${r.steps.length > 1 ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">drag ⋮⋮ or use ▲▼ to reorder</span>' : ''}</div><div class="steps" id="steps">${steps}</div></section>` : ''}
         </aside>
       </div>
       <button class="mini-bar" data-act="totop" aria-label="Show the full result">
@@ -352,6 +367,10 @@
         if (S.lab.ings.length >= 20) { toast('That\'s a lot of mixing. 20 steps max.', true); return; }
         S.lab.ings.push(t.dataset.add); saveLab(); render(); return;
       }
+      if (t.dataset.up !== undefined || t.dataset.down !== undefined) {
+        const i = +(t.dataset.up ?? t.dataset.down), j = t.dataset.up !== undefined ? i - 1 : i + 1;
+        moveStep(i, j); return;
+      }
       if (t.dataset.remove !== undefined) { S.lab.ings.splice(+t.dataset.remove, 1); S.prevEffects = []; saveLab(); render(); return; }
       if (t.dataset.tool) { S.tool = t.dataset.tool; render(); return; }
       if (t.dataset.target) {
@@ -375,8 +394,31 @@
       if (act === 'share') shareToCrew(S.lab.product, S.lab.ings, (() => { const tg = editTarget(); return tg && tg.kind === 'mine' ? { name: tg.item.name, note: tg.item.note } : {}; })());
       if (act === 'save') saveNewRecipe(S.lab.product, S.lab.ings);
       if (act === 'saveedit') saveEditChanges();
+      if (act === 'cook') startCook(S.lab.product, S.lab.ings, editTarget()?.name || '');
+      if (act === 'compare') { toggleCompare(S.lab.product, S.lab.ings, editTarget()?.name || ''); render(); }
       if (act === 'stopedit') { delete S.lab.edit; saveLab(); render(); }
     };
+    // Drag steps to reorder (mouse and touch)
+    v.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest('[data-drag]'); if (!h) return;
+      e.preventDefault();
+      const list = $('#steps', v), from = +h.dataset.drag;
+      const rows = [...list.querySelectorAll('.step')];
+      rows[from].classList.add('dragging');
+      let to = from;
+      const move = (ev) => {
+        to = rows.length - 1;
+        for (let k = 0; k < rows.length; k++) { const b = rows[k].getBoundingClientRect(); if (ev.clientY < b.top + b.height / 2) { to = k; break; } }
+        if (to > from) to = Math.max(from, to - (ev.clientY < rows[to].getBoundingClientRect().top + rows[to].getBoundingClientRect().height / 2 ? 1 : 0));
+        rows.forEach((r, k) => { r.classList.toggle('drop-before', k === to && to < from); r.classList.toggle('drop-after', k === to && to > from); });
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        rows.forEach(r => r.classList.remove('dragging', 'drop-before', 'drop-after'));
+        if (to !== from) moveStep(from, to);
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
     v.onchange = (e) => {
       const o = e.target.dataset.opt; if (!o) return;
       if (o === 'fsteps') S.finder.steps = +e.target.value;
@@ -407,6 +449,178 @@
     }, 40);
   }
 
+  function moveStep(from, to) {
+    const a = S.lab.ings; if (to < 0 || to >= a.length || from === to) return;
+    const [x] = a.splice(from, 1); a.splice(to, 0, x);
+    S.prevEffects = []; saveLab(); render();
+    const row = document.querySelector(`.step[data-si="${to}"]`); if (row) { row.classList.add('moved'); }
+  }
+
+  /* ---------------- Cook this: shopping list ---------------- */
+  const SHOPS = { gas: '⛽ Gas-Mart', seeds: '🌱 Albert Hoover / hardware store', shirley: '🧪 Shirley Watts', oscar: '⚗️ Oscar', phil: '🍄 Fungal Phil', salvador: '🌿 Salvador Moreno' };
+  function cookPlan(c) {
+    const U = Math.max(1, Math.min(10000, Math.round(+c.units) || 1));
+    const p = G.PRODUCTS[c.product], C = PR.calc, items = [], notes = [];
+    const add = (key, shop, name, qty, price, icon) => { const ex = items.find(i => i.key === key); if (ex) { ex.qty += qty; return; } items.push({ key, shop, name, qty, price, icon }); };
+    if (p.type === 'weed') {
+      const y = C.weed.containers[c.container === 'tent' ? 'tent' : 'pot'], plants = Math.ceil(U / y);
+      add('seed', 'seeds', `${p.name} seeds`, plants, C.weed.seed[c.product] || 30, '🌱');
+      notes.push(`${plants} ${c.container === 'tent' ? 'grow tent' : 'pot'} harvest${plants === 1 ? '' : 's'} (${y} buds each).` + (c.container === 'tent' ? '' : ' Each pot also needs soil and water.'));
+    } else if (p.type === 'meth') {
+      const b = Math.ceil(U / C.meth.batch);
+      add('pseudo', 'shirley', 'Pseudo (price varies by quality)', b, C.meth.pseudo, '💊');
+      add('acid', 'oscar', 'Acid', b, C.meth.acid, '🧪'); add('phos', 'oscar', 'Phosphorus', b, C.meth.phos, '🔴');
+      notes.push(`${b} cook batch${b === 1 ? '' : 'es'} (10 crystals each).`);
+    } else if (p.type === 'shrooms') {
+      const beds = Math.ceil(U / C.shrooms.perBed);
+      add('spore', 'phil', 'Spore Syringe', beds, 120, '💉'); add('grain', 'phil', 'Grain Bag', beds, 20, '🌾'); add('substrate', 'phil', 'Mushroom Substrate', beds, 60, '🟫');
+      notes.push(`${beds} mushroom bed${beds === 1 ? '' : 's'} (~16 shrooms each). Keep the room under 59°F.`);
+    } else {
+      const b = Math.ceil(U / C.cocaine.batch), leaves = b * C.cocaine.leavesPerBatch, y = C.cocaine.containers[c.container === 'tent' ? 'tent' : 'pot'], plants = Math.ceil(leaves / y);
+      add('coca', 'salvador', 'Coca seeds', plants, C.cocaine.seed, '🌿'); add('gasoline', 'gas', 'Gasoline', b, G.INGREDIENTS.gasoline.price, '⛽');
+      notes.push(`${b} cauldron batch${b === 1 ? '' : 'es'} (20 leaves + 1 gasoline → 10), from ${plants} coca plant${plants === 1 ? '' : 's'}.`);
+    }
+    const supplyKeys = new Set(items.map(i => i.key));
+    c.ings.forEach(id => { const ing = G.INGREDIENTS[id]; add(id, 'gas', ing.name, U, ing.price, ''); });
+    const r = E.mix(c.product, c.ings);
+    const supplies = items.filter(i => supplyKeys.has(i.key) && i.key !== 'gasoline').reduce((t, i) => t + i.qty * i.price, 0);
+    const total = items.reduce((t, i) => t + i.qty * i.price, 0);
+    return { U, items, notes, supplies, mixCost: total - supplies, total, value: r.price * U, profit: r.price * U - total, r };
+  }
+  function startCook(product, ings, name) {
+    const old = S.cook;
+    const same = old && old.product === product && old.ings.join() === ings.join();
+    if (!same) {
+      if (old && Object.values(old.checked || {}).some(Boolean) && !confirm('Replace your current shopping list?')) { openCook(); return; }
+      S.cook = { product, ings: ings.slice(), name: name || '', units: store.get('cookUnits', 20), container: 'pot', checked: {} };
+      store.set('cook', S.cook); renderTopBtns();
+    }
+    openCook();
+  }
+  function openCook() {
+    if (!S.cook) { toast('Tap 🍳 Cook this on a recipe first'); return; }
+    modal('<div id="cookBody"></div>', (m, close) => {
+      const draw = () => {
+        const c = S.cook; if (!c) { close(); return; }
+        const P = cookPlan(c), p = G.PRODUCTS[c.product];
+        const groups = Object.keys(SHOPS).map(k => [k, P.items.filter(i => i.shop === k)]).filter(([, l]) => l.length);
+        const done = P.items.filter(i => c.checked[i.key]).length;
+        $('#cookBody', m).innerHTML = `
+          <h2 style="margin-bottom:2px">🍳 ${esc(c.name || 'Shopping list')}</h2>
+          <div class="muted" style="font-size:13px;margin-bottom:10px">${gi(c.product, 16)} ${esc(p.name)}${c.ings.length ? ' → ' + c.ings.map(i => esc(G.INGREDIENTS[i].name)).join(' → ') : ' (no mix)'}</div>
+          <div class="calc-in" style="margin:0 0 8px">
+            <label class="field"><span>How many ${esc(PR.chains[p.type].unit)}s</span><input type="text" inputmode="numeric" id="ckUnits" value="${P.U}"></label>
+            ${p.type === 'weed' || p.type === 'cocaine' ? `<label class="field"><span>Growing in</span><select id="ckCont"><option value="pot" ${c.container !== 'tent' ? 'selected' : ''}>Pots</option><option value="tent" ${c.container === 'tent' ? 'selected' : ''}>Grow tents</option></select></label>` : ''}
+          </div>
+          <div class="cook-sum"><div><span>Shopping</span><b>${money(P.total)}</b></div><div><span>Sells for</span><b class="money">${money(P.value)}</b></div><div><span>Profit</span><b class="money">${money(P.profit)}</b></div></div>
+          ${groups.map(([k, l]) => `<div class="section-title" style="margin-top:12px">${SHOPS[k]}</div><div class="cook-list">${l.map(i => `
+            <label class="cook-item ${c.checked[i.key] ? 'done' : ''}"><input type="checkbox" data-ck="${i.key}" ${c.checked[i.key] ? 'checked' : ''}>
+              <span class="ci-name">${G.INGREDIENTS[i.key] ? gi(i.key, 20) : i.icon} ${esc(i.name)}</span><span class="ci-qty">×${i.qty.toLocaleString()}</span><span class="ci-cost">${money(i.qty * i.price)}</span></label>`).join('')}</div>`).join('')}
+          ${P.notes.map(n => `<p class="muted" style="font-size:12.5px;margin:10px 0 0">${esc(n)}</p>`).join('')}
+          <p class="muted" style="font-size:12px;margin:6px 0 0">Base supplies ${money(P.supplies)} + mix ingredients ${money(P.mixCost)}. ${done}/${P.items.length} ticked. Packaging not included.</p>
+          <div class="actions"><button class="btn sm ghost" data-ckact="untick">Untick all</button><button class="btn sm danger" data-ckact="delete">Delete list</button><button class="btn primary" data-close>Done</button></div>`;
+      };
+      draw();
+      const sh = m.querySelector('.sheet');
+      sh.addEventListener('change', (e) => {
+        const t = e.target, c = S.cook; if (!c) return;
+        if (t.dataset.ck) { c.checked[t.dataset.ck] = t.checked; }
+        if (t.id === 'ckUnits') { c.units = Math.max(1, Math.min(10000, +t.value.replace(/[^0-9]/g, '') || 1)); store.set('cookUnits', c.units); }
+        if (t.id === 'ckCont') c.container = t.value;
+        store.set('cook', c); draw();
+      });
+      sh.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ckact]'); if (!b) return;
+        if (b.dataset.ckact === 'untick') { S.cook.checked = {}; store.set('cook', S.cook); draw(); }
+        if (b.dataset.ckact === 'delete') { S.cook = null; store.set('cook', null); renderTopBtns(); close(); toast('Shopping list deleted'); }
+      });
+    });
+  }
+
+  /* ---------------- Compare up to 3 recipes ---------------- */
+  const cmpKey = (product, ings) => product + '|' + ings.join(',');
+  const inCompare = (product, ings) => S.compare.some(c => cmpKey(c.product, c.ings) === cmpKey(product, ings));
+  function toggleCompare(product, ings, name) {
+    const k = cmpKey(product, ings);
+    if (inCompare(product, ings)) { S.compare = S.compare.filter(c => cmpKey(c.product, c.ings) !== k); toast('Removed from compare'); }
+    else {
+      if (S.compare.length >= 3) { toast('Compare holds 3. Remove one first.', true); openCompare(); return; }
+      const nm = name || `${G.PRODUCTS[product].name} (${ings.length} mix${ings.length === 1 ? '' : 'es'})`;
+      S.compare.push({ product, ings: ings.slice(), name: nm });
+      toast(S.compare.length > 1 ? `Added to compare (${S.compare.length}/3). Tap ⚖️ at the top to see them.` : 'Added to compare. Add 1 or 2 more.');
+    }
+    store.set('compare', S.compare); renderTopBtns();
+  }
+  function openCompare() {
+    if (!S.compare.length) { toast('Tap ⚖️ Compare on a recipe first'); return; }
+    modal('<div id="cmpBody"></div>', (m, close) => {
+      m.querySelector('.sheet').classList.add('wide');
+      const draw = () => {
+        if (!S.compare.length) { close(); return; }
+        const rs = S.compare.map(c => ({ c, r: E.mix(c.product, c.ings) }));
+        const best = (f, low) => { const vals = rs.map(x => f(x.r)); const b = low ? Math.min(...vals) : Math.max(...vals); return (x) => rs.length > 1 && f(x) === b; };
+        const bPrice = best(r => r.price), bCost = best(r => r.cost, true), bProfit = best(r => r.profit), bMix = best(r => r.steps.length, true);
+        const allEff = [...new Set(rs.flatMap(x => x.r.effects))];
+        $('#cmpBody', m).innerHTML = `
+          <h2>⚖️ Compare</h2>
+          <div class="cmp" style="--n:${rs.length}">${rs.map(({ c, r }, i) => `
+            <div class="cmp-col">
+              <div class="cmp-name">${esc(c.name)}</div>
+              <div class="muted" style="font-size:12px">${gi(c.product, 16)} ${esc(G.PRODUCTS[c.product].name)}</div>
+              <div class="cmp-stats">
+                <div class="${bPrice(r) ? 'win' : ''}"><span>Sells for</span><b>${money(r.price)}</b></div>
+                <div class="${bCost(r) ? 'win' : ''}"><span>Cost / unit</span><b>${money(r.cost)}</b></div>
+                <div class="${bProfit(r) ? 'win' : ''}"><span>Profit / unit</span><b>${money(r.profit)}</b></div>
+                <div class="${bMix(r) ? 'win' : ''}"><span>Mixes</span><b>${c.ings.length}</b></div>
+                <div><span>Needs</span><b style="font-size:12px">${esc(G.RANK_LIST[r.rankNeeded])}</b></div>
+              </div>
+              ${chain(c.product, c.ings)}
+              <div class="cmp-actions"><button class="btn sm primary" data-cmpopen="${i}">Open in Lab</button><button class="btn sm" data-cmpcook="${i}">🍳 Cook</button><button class="btn sm ghost" data-cmprm="${i}">Remove</button></div>
+            </div>`).join('')}</div>
+          <div class="section-title" style="margin-top:14px">Effects</div>
+          <div class="cmp-eff"><table><thead><tr><th></th>${rs.map(({ c }) => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>
+            ${allEff.map(e => `<tr><td>${pill(e)}</td>${rs.map(({ r }) => `<td>${r.effects.includes(e) ? '✅' : '<span class="muted">—</span>'}</td>`).join('')}</tr>`).join('')}
+          </tbody></table></div>
+          <p class="muted" style="font-size:12px;margin-top:8px">Green = best of the ${rs.length}.${rs.length < 3 ? ' Add more with ⚖️ Compare on any recipe.' : ''}</p>
+          <div class="actions"><button class="btn sm ghost" data-cmpclear="1">Clear all</button><button class="btn primary" data-close>Close</button></div>`;
+      };
+      draw();
+      m.querySelector('.sheet').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const d = b.dataset;
+        if (d.cmprm !== undefined) { S.compare.splice(+d.cmprm, 1); store.set('compare', S.compare); renderTopBtns(); if (S.route === 'lab' || S.route === 'mixes' || S.route === 'crew') render(); draw(); }
+        if (d.cmpclear) { S.compare = []; store.set('compare', []); renderTopBtns(); close(); if (['lab', 'mixes', 'crew'].includes(S.route)) render(); }
+        if (d.cmpopen !== undefined) { const c = S.compare[+d.cmpopen]; close(); S.lab = { product: c.product, ings: c.ings.slice() }; S.prevEffects = []; saveLab(); location.hash = '#/lab'; render(); window.scrollTo({ top: 0 }); }
+        if (d.cmpcook !== undefined) { const c = S.compare[+d.cmpcook]; close(); setTimeout(() => startCook(c.product, c.ings, c.name), 30); }
+      });
+    });
+  }
+  function renderTopBtns() {
+    const cb = $('#cookBtn'), pb = $('#cmpBtn');
+    if (cb) { cb.hidden = !S.cook; if (S.cook) { const P = cookPlan(S.cook); const left = P.items.filter(i => !S.cook.checked[i.key]).length; cb.innerHTML = `🛒${left ? `<i>${left}</i>` : ''}`; cb.title = 'Shopping list'; } }
+    if (pb) { pb.hidden = !S.compare.length; pb.innerHTML = `⚖️<i>${S.compare.length}</i>`; }
+  }
+
+  /* ---------------- Game patch notice ---------------- */
+  const verNum = (v) => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const newerThan = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  async function checkPatch() {
+    if (!CFG.syncUrl) return;
+    try {
+      const r = await fetch(CFG.syncUrl.replace(/\/$/, '') + '/api/patch');
+      if (!r.ok) return;
+      const { latest } = await r.json();
+      if (!latest || !newerThan(latest.version, G.VERSION)) return;
+      if (store.get('patchSeen', '') === latest.version) return;
+      const b = $('#patchBanner'); if (!b) return;
+      const url = /^https:\/\//.test(latest.url) ? latest.url : 'https://store.steampowered.com/news/app/3164500';
+      b.innerHTML = `<span>🔔 <b>Schedule I update: ${esc(latest.title)}</b>. This app's numbers are from ${esc(G.VERSION)}, so some mix values or prices might be off until it's updated.</span>
+        <span class="pb-act"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Patch notes ↗</a><button class="btn sm primary" id="patchOk">Got it</button></span>`;
+      b.hidden = false;
+      $('#patchOk').onclick = () => { store.set('patchSeen', latest.version); b.hidden = true; };
+    } catch { /* offline or older Worker */ }
+  }
+
   /* ---------------- Mix cards ---------------- */
   function mixCard(m, extra = {}) {
     const r = E.mix(m.product, m.ings);
@@ -425,7 +639,7 @@
       ${m.note ? `<p class="card-note">${esc(m.note)}</p>` : ''}
       <div class="card-foot">
         <span class="muted" style="font-size:12.5px">${canMake ? '✅' : '🔒'} Needs ${esc(G.RANK_LIST[r.rankNeeded])} · ${m.ings.length} mix${m.ings.length === 1 ? '' : 'es'}</span>
-        <div class="left">${extra.buttons || ''}<button class="btn sm" data-copy-recipe="${esc(m.product)}|${m.ings.join(',')}">Copy</button><button class="btn sm primary" ${extra.open || `data-load="${esc(m.product)}|${m.ings.join(',')}"`}>Open in Lab</button></div>
+        <div class="left">${extra.buttons || ''}<button class="btn sm" data-cook="${esc(m.product)}|${m.ings.join(',')}|${esc(encodeURIComponent(m.name || ''))}" title="Shopping list for this recipe">🍳</button><button class="btn sm ${inCompare(m.product, m.ings) ? 'on' : ''}" data-cmp="${esc(m.product)}|${m.ings.join(',')}|${esc(encodeURIComponent(m.name || ''))}" title="Compare">⚖️</button><button class="btn sm" data-copy-recipe="${esc(m.product)}|${m.ings.join(',')}">Copy</button><button class="btn sm primary" ${extra.open || `data-load="${esc(m.product)}|${m.ings.join(',')}"`}>Open in Lab</button></div>
       </div>
     </article>`;
   }
@@ -453,6 +667,11 @@
         const [p, i] = t.dataset.load.split('|');
         S.lab = { product: p, ings: i ? i.split(',') : [] }; S.prevEffects = []; saveLab();
         location.hash = '#/lab'; window.scrollTo({ top: 0 }); toast('Loaded into Mix Lab');
+      }
+      if (d.cook || d.cmp) {
+        const [p, i, n] = (d.cook || d.cmp).split('|'); const ings = i ? i.split(',') : []; const name = decodeURIComponent(n || '');
+        if (d.cook) startCook(p, ings, name); else { toggleCompare(p, ings, name); render(); }
+        return;
       }
       if (t.dataset.copyRecipe) {
         const [p, i] = t.dataset.copyRecipe.split('|');
@@ -1400,6 +1619,7 @@
       <h2>How to use Hyland Cookbook</h2>
       <ul>
         <li><b>Mix Lab</b>: pick a product, then tap ingredients in the order you'll mix them. Each tile shows how much it would change the price.</li>
+        <li>Drag ⋮⋮ (or ▲▼) in <b>Step by step</b> to change the order. <b>🍳 Cook this</b> makes a shopping list for any recipe (🛒 at the top), and <b>⚖️ Compare</b> puts up to 3 recipes side by side.</li>
         <li>Tap a step in the recipe to remove it. <b>🔗 Link</b> copies a link that opens the same mix for anyone.</li>
         <li><b>Find a recipe</b>: pick the effects a customer likes and get the cheapest way to make them.</li>
         <li><b>Max profit</b>: finds the most valuable mix for the product you picked.</li>
@@ -1424,6 +1644,10 @@
   /* ---------------- Boot ---------------- */
   $('#rankBtn').onclick = openRank;
   $('#helpBtn').onclick = () => openHelp(false);
+  $('#cookBtn').onclick = openCook;
+  $('#cmpBtn').onclick = openCompare;
+  renderTopBtns();
+  setTimeout(checkPatch, 1500);
   window.addEventListener('hashchange', onRoute);
   tickClock(); setInterval(tickClock, 15000);
   computeVid().then(() => { if (S.route === 'crew') render(); });
