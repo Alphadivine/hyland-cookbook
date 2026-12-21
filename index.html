@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hyland Cookbook · Schedule I mix guide</title>
+  <meta name="description" content="Mix calculator, best recipes, reference and guide for Schedule I. Share mixes with your crew.">
+  <meta name="theme-color" content="#11151b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="statusbar">
+      <a class="brand" href="#/lab" aria-label="Hyland Cookbook home">
+        <img src="icon-192.png" alt="" width="30" height="30">
+        <span class="brand-text"><b>Hyland</b> Cookbook</span>
+      </a>
+      <div class="status-right">
+        <button class="rank-btn" id="rankBtn" title="Set your rank to hide what you haven't unlocked"></button>
+        <button class="icon-btn" id="helpBtn" title="How to use and what's new" aria-label="Help">?</button>
+        <span class="sync-dot" id="syncDot" title="Crew sync"></span>
+        <span class="clock" id="clock"></span>
+      </div>
+    </header>
+
+    <nav class="dock" id="dock">
+      <a href="#/lab" data-route="lab"><span class="app-ico" style="--a:#46d16a;--b:#1f8f45">⚗️</span><span>Mix Lab</span></a>
+      <a href="#/mixes" data-route="mixes"><span class="app-ico" style="--a:#ffb547;--b:#d06d16">📒</span><span>Best Mixes</span></a>
+      <a href="#/crew" data-route="crew"><span class="app-ico" style="--a:#5ba8ff;--b:#2f5fd6">👥</span><span>Crew</span></a>
+      <a href="#/ref" data-route="ref"><span class="app-ico" style="--a:#c77dff;--b:#7b3fd1">📚</span><span>Reference</span></a>
+      <a href="#/guide" data-route="guide"><span class="app-ico" style="--a:#ff6f6f;--b:#c2343a">🗺️</span><span>Guide</span></a>
+    </nav>
+
+    <main id="view" tabindex="-1"></main>
+  </div>
+
+  <div id="modal" class="modal" hidden></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="mixes.js"></script>
+  <script src="guide.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
