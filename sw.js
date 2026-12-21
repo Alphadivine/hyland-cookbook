@@ -1,5 +1,5 @@
 /* Hyland Cookbook — offline cache. Bump VERSION on every release. */
-const VERSION = 'hc-1.5.0';
+const VERSION = 'hc-1.6.0';
 const SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'data.js', 'engine.js', 'mixes.js', 'guide.js', 'realestate.js', 'production.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...['cuke','banana','paracetamol','donut','viagor','mouth-wash','flu-medicine','gasoline','energy-drink','motor-oil','mega-bean','chili','battery','iodine','addy','horse-semen','og-kush','sour-diesel','green-crack','gdp','meth','shrooms','cocaine'].map(i => `img/${i}.png`)];
 

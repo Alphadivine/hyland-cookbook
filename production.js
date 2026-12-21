@@ -76,108 +76,2204 @@ window.PRODUCTION = {
     ['AC Unit', 1800, 'Dan\'s Hardware'], ['Spray Bottle', 15, 'Dan\'s Hardware'],
   ],
 
-  /* Suggested layouts. Diagrams are schematic (zones, not exact walls). Grid is 100 × 60. */
+  /* Suggested layouts: one per property per drug. Diagrams are schematic (zones, not exact walls). Grid is 100 × 60.
+     warn = shown when the property is a poor fit for that drug. */
+  properties: [{"id": "motel", "name": "Motel Room", "sub": "0 workers · no loading bay", "staff": 0}, {"id": "sweatshop", "name": "Sweatshop", "sub": "1 worker · no loading bay", "staff": 1}, {"id": "storage", "name": "Storage Unit", "sub": "1 worker · 1 loading bay", "staff": 1}, {"id": "bungalow", "name": "Bungalow", "sub": "5 workers · 1 loading bay", "staff": 5}, {"id": "barn", "name": "The Barn", "sub": "10 workers · 2 loading bays", "staff": 10}, {"id": "warehouse", "name": "Docks Warehouse", "sub": "10 workers · 2 loading bays · no sink", "staff": 10}],
   layouts: [
-    {
-      id: 'motel', name: 'Motel Room', sub: '0 workers · no loading bay', staff: 0, focus: 'First weed grow, all by you',
-      note: 'Tiny and no workers. Fit a few tents, bag at the packaging station and sell. Later it\'s a handy stash next to your Northtown dealer.',
-      zones: [
-        { x: 2, y: 2, w: 60, h: 38, kind: 'grow', label: 'Grow Tents', count: '2–3' },
-        { x: 64, y: 2, w: 34, h: 18, kind: 'pack', label: 'Packaging Station', count: '1' },
-        { x: 64, y: 22, w: 34, h: 18, kind: 'store', label: 'Shelf', count: '1' },
-        { x: 2, y: 42, w: 60, h: 16, kind: 'bed', label: 'Your bed', count: '' },
-        { x: 64, y: 42, w: 34, h: 16, kind: 'mix', label: 'Mixing Station (Hoodlum I)', count: '1' },
-      ],
-      staffList: [],
-    },
-    {
-      id: 'sweatshop', name: 'Sweatshop', sub: '1 worker · no loading bay', staff: 1, focus: 'Weed plus your first mixing',
-      note: 'Upstairs from the Fat Dragon. One botanist keeps the tents going while you mix, bag and sell.',
-      zones: [
-        { x: 2, y: 2, w: 58, h: 36, kind: 'grow', label: 'Grow Tents', count: '4–6' },
-        { x: 62, y: 2, w: 36, h: 17, kind: 'mix', label: 'Mixing Station', count: '1' },
-        { x: 62, y: 21, w: 36, h: 17, kind: 'pack', label: 'Packaging Station', count: '1' },
-        { x: 2, y: 40, w: 40, h: 18, kind: 'store', label: 'Shelf: seeds, soil, ingredients', count: '' },
-        { x: 44, y: 40, w: 26, h: 18, kind: 'bed', label: 'Worker bed', count: '1' },
-        { x: 72, y: 40, w: 26, h: 18, kind: 'store', label: 'Shelf: finished', count: '' },
-      ],
-      staffList: [['botanist', 1, 'Waters and harvests the tents']],
-    },
-    {
-      id: 'storage', name: 'Storage Unit', sub: '1 worker · 1 loading bay', staff: 1, focus: 'Supply depot + small grow',
-      note: 'Point the loading bay at a large storage rack so supply deliveries land on the shelf. One handler can feed your other properties from here, or a botanist can run a few pots.',
-      zones: [
-        { x: 2, y: 2, w: 44, h: 36, kind: 'store', label: 'Large storage racks', count: '2' },
-        { x: 48, y: 2, w: 50, h: 36, kind: 'grow', label: 'Pots + lights', count: '4' },
-        { x: 2, y: 40, w: 30, h: 18, kind: 'bay', label: 'Loading bay → rack', count: '1' },
-        { x: 34, y: 40, w: 30, h: 18, kind: 'pack', label: 'Packaging Station', count: '1' },
-        { x: 66, y: 40, w: 32, h: 18, kind: 'bed', label: 'Locker', count: '1' },
-      ],
-      staffList: [['handler', 1, 'Packaging, and moving supplies from the racks (or swap for a botanist on the pots)']],
-    },
-    {
-      id: 'bungalow', name: 'Bungalow', sub: '5 workers · 1 loading bay', staff: 5, focus: 'Weed + small meth line',
-      note: 'The classic first real setup: 16 pots of weed plus one meth cook line, with everything mixed and bagged on site.',
-      zones: [
-        { x: 2, y: 2, w: 46, h: 36, kind: 'grow', label: 'Pots + lights', count: '16' },
-        { x: 50, y: 2, w: 22, h: 17, kind: 'chem', label: 'Chemistry Station', count: '1' },
-        { x: 74, y: 2, w: 24, h: 17, kind: 'chem', label: 'Lab Oven', count: '1' },
-        { x: 50, y: 21, w: 22, h: 17, kind: 'mix', label: 'Mixing Stations', count: '2' },
-        { x: 74, y: 21, w: 24, h: 17, kind: 'pack', label: 'Packaging Mk2', count: '1' },
-        { x: 2, y: 40, w: 30, h: 18, kind: 'store', label: 'Supply shelves', count: '3' },
-        { x: 34, y: 40, w: 30, h: 18, kind: 'bed', label: 'Beds / lockers', count: '5' },
-        { x: 66, y: 40, w: 32, h: 18, kind: 'bay', label: 'Loading bay', count: '1' },
-      ],
-      staffList: [
-        ['botanist', 2, '8 pots each'],
-        ['chemist', 1, 'Chemistry Station, Lab Oven and both Mixing Stations (4 stations)'],
-        ['handler', 1, 'Packaging Station, moves finished product to the shelf by the bay'],
-        ['cleaner', 1, 'Trash cans near the grow area'],
-      ],
-    },
-    {
-      id: 'barn', name: 'The Barn', sub: '10 workers · 2 loading bays', staff: 10, focus: 'Coca + weed farm, shroom cold room',
-      note: 'Lots of floor space: grow coca and weed in the main hall, run a cauldron and ovens, and wall off a cold room for shrooms.',
-      zones: [
-        { x: 2, y: 2, w: 50, h: 34, kind: 'grow', label: 'Pots + lights (coca/weed)', count: '24' },
-        { x: 54, y: 2, w: 20, h: 16, kind: 'dry', label: 'Drying Racks', count: '2' },
-        { x: 76, y: 2, w: 22, h: 16, kind: 'chem', label: 'Cauldron + Lab Ovens', count: '1 + 2' },
-        { x: 54, y: 20, w: 20, h: 16, kind: 'mix', label: 'Mixing Mk2', count: '2' },
-        { x: 76, y: 20, w: 22, h: 16, kind: 'pack', label: 'Packaging Mk2', count: '2' },
-        { x: 2, y: 38, w: 34, h: 20, kind: 'cold', label: 'Cold room: spawn station + beds + AC', count: '1 + 6' },
-        { x: 38, y: 38, w: 22, h: 20, kind: 'store', label: 'Supply shelves', count: '4' },
-        { x: 62, y: 38, w: 16, h: 20, kind: 'bed', label: 'Lockers', count: '10' },
-        { x: 80, y: 38, w: 18, h: 20, kind: 'bay', label: 'Loading bays', count: '2' },
-      ],
-      staffList: [
-        ['botanist', 4, '3 on the 24 pots (8 each), 1 on the shroom spawn station and beds'],
-        ['chemist', 2, 'One on the Cauldron + 2 Lab Ovens + 1 Mixing Station, one on the other Mixing Station'],
-        ['handler', 3, 'Two on packaging, one moving leaves from the racks to the cauldron'],
-        ['cleaner', 1, 'Trash cans around the hall'],
-      ],
-    },
-    {
-      id: 'warehouse', name: 'Docks Warehouse', sub: '10 workers · 2 loading bays · no sink', staff: 10, focus: 'Meth factory + mixing line',
-      note: 'Built for volume: four chemistry stations feeding three ovens, a row of Mk2 mixers, and handlers packing at the bays. No sink, so if you grow here, plan pot sprinklers or a soil pourer.',
-      zones: [
-        { x: 2, y: 2, w: 46, h: 16, kind: 'chem', label: 'Chemistry Stations', count: '4' },
-        { x: 50, y: 2, w: 30, h: 16, kind: 'chem', label: 'Lab Ovens', count: '3' },
-        { x: 82, y: 2, w: 16, h: 16, kind: 'store', label: 'Pseudo/Acid/Phos shelf', count: '' },
-        { x: 2, y: 20, w: 46, h: 16, kind: 'mix', label: 'Mixing Station Mk2 row', count: '4' },
-        { x: 50, y: 20, w: 48, h: 16, kind: 'grow', label: 'Pots + sprinklers (weed side line)', count: '8' },
-        { x: 2, y: 38, w: 30, h: 20, kind: 'pack', label: 'Packaging Mk2', count: '3' },
-        { x: 34, y: 38, w: 24, h: 20, kind: 'store', label: 'Mix ingredient shelves', count: '3' },
-        { x: 60, y: 38, w: 14, h: 20, kind: 'bed', label: 'Lockers', count: '10' },
-        { x: 76, y: 38, w: 22, h: 20, kind: 'bay', label: 'Loading bays', count: '2' },
-      ],
-      staffList: [
-        ['chemist', 3, '4 Chemistry Stations · 3 Lab Ovens + 1 Mixer · 3 Mixers'],
-        ['botanist', 1, 'The 8-pot weed side line'],
-        ['handler', 4, 'Three on packaging, one restocking shelves from the bays'],
-        ['cleaner', 1, 'Covers the whole floor'],
-        ['', 1, 'Spare slot: another chemist if the ovens back up'],
-      ],
-    },
+   {
+    "id": "motel:weed",
+    "prop": "motel",
+    "drug": "weed",
+    "name": "Motel Room",
+    "sub": "0 workers · no loading bay",
+    "staff": 0,
+    "focus": "First weed grow, all by you",
+    "note": "Tiny and no workers. Fit a few tents, bag at the packaging station and sell. Later it's a handy stash next to your Northtown dealer.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 60,
+      "h": 38,
+      "kind": "grow",
+      "label": "Grow Tents",
+      "count": "2–3"
+     },
+     {
+      "x": 64,
+      "y": 2,
+      "w": 34,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 64,
+      "y": 22,
+      "w": 34,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 42,
+      "w": 60,
+      "h": 16,
+      "kind": "bed",
+      "label": "Your bed",
+      "count": ""
+     },
+     {
+      "x": 64,
+      "y": 42,
+      "w": 34,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Station (Hoodlum I)",
+      "count": "1"
+     }
+    ],
+    "staffList": []
+   },
+   {
+    "id": "motel:meth",
+    "prop": "motel",
+    "drug": "meth",
+    "name": "Motel Room",
+    "sub": "0 workers · no loading bay",
+    "staff": 0,
+    "focus": "One cook line, all by you",
+    "note": "One chemistry station feeding one lab oven, then mix and bag. You load every station yourself.",
+    "warn": "No workers here, so you cook, bake and bag every batch yourself. Fine for your first meth; move it to a property with workers (Bungalow or Docks Warehouse) once you can.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 30,
+      "h": 36,
+      "kind": "chem",
+      "label": "Chemistry Station",
+      "count": "1"
+     },
+     {
+      "x": 34,
+      "y": 2,
+      "w": 30,
+      "h": 36,
+      "kind": "chem",
+      "label": "Lab Oven",
+      "count": "1"
+     },
+     {
+      "x": 66,
+      "y": 2,
+      "w": 32,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 66,
+      "y": 21,
+      "w": 32,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 40,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: Pseudo, Acid, Phosphorus",
+      "count": ""
+     },
+     {
+      "x": 44,
+      "y": 40,
+      "w": 54,
+      "h": 18,
+      "kind": "bed",
+      "label": "Your bed",
+      "count": ""
+     }
+    ],
+    "staffList": []
+   },
+   {
+    "id": "motel:shrooms",
+    "prop": "motel",
+    "drug": "shrooms",
+    "name": "Motel Room",
+    "sub": "0 workers · no loading bay",
+    "staff": 0,
+    "focus": "Two beds in a cold corner",
+    "note": "Spawn station by the door, two beds under the AC, then mix and bag.",
+    "warn": "Only room for 2 beds, no workers, and the AC alone is $1,800. The Barn's cold room (or the Bungalow) is a much better shroom spot.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 56,
+      "h": 36,
+      "kind": "cold",
+      "label": "Mushroom Beds + AC",
+      "count": "2 + 1"
+     },
+     {
+      "x": 60,
+      "y": 2,
+      "w": 38,
+      "h": 17,
+      "kind": "grow",
+      "label": "Spawn Station",
+      "count": "1"
+     },
+     {
+      "x": 60,
+      "y": 21,
+      "w": 38,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: spores, grain, substrate",
+      "count": ""
+     },
+     {
+      "x": 66,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bed",
+      "label": "Your bed",
+      "count": ""
+     }
+    ],
+    "staffList": []
+   },
+   {
+    "id": "motel:cocaine",
+    "prop": "motel",
+    "drug": "cocaine",
+    "name": "Motel Room",
+    "sub": "0 workers · no loading bay",
+    "staff": 0,
+    "focus": "A few coca pots, all by you",
+    "note": "Four pots under lights, one drying rack, then the cauldron and oven. Expect a slow trickle.",
+    "warn": "Coca grows slowly and nobody helps you here, so 4 pots only fill a cauldron batch every couple of days. The Barn is built for coke.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights (coca)",
+      "count": "4"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 22,
+      "h": 17,
+      "kind": "dry",
+      "label": "Drying Rack",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 2,
+      "w": 24,
+      "h": 17,
+      "kind": "chem",
+      "label": "Cauldron",
+      "count": "1"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 22,
+      "h": 17,
+      "kind": "chem",
+      "label": "Lab Oven",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 21,
+      "w": 24,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 46,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: seeds, gas, mix ingredients",
+      "count": ""
+     },
+     {
+      "x": 50,
+      "y": 40,
+      "w": 48,
+      "h": 18,
+      "kind": "bed",
+      "label": "Your bed",
+      "count": ""
+     }
+    ],
+    "staffList": []
+   },
+   {
+    "id": "sweatshop:weed",
+    "prop": "sweatshop",
+    "drug": "weed",
+    "name": "Sweatshop",
+    "sub": "1 worker · no loading bay",
+    "staff": 1,
+    "focus": "Weed plus your first mixing",
+    "note": "Upstairs from the Fat Dragon. One botanist keeps the tents going while you mix, bag and sell.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 58,
+      "h": 36,
+      "kind": "grow",
+      "label": "Grow Tents",
+      "count": "4–6"
+     },
+     {
+      "x": 62,
+      "y": 2,
+      "w": 36,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 62,
+      "y": 21,
+      "w": 36,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 40,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: seeds, soil, ingredients",
+      "count": ""
+     },
+     {
+      "x": 44,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "bed",
+      "label": "Worker bed",
+      "count": "1"
+     },
+     {
+      "x": 72,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: finished",
+      "count": ""
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      1,
+      "Waters and harvests the tents"
+     ]
+    ]
+   },
+   {
+    "id": "sweatshop:meth",
+    "prop": "sweatshop",
+    "drug": "meth",
+    "name": "Sweatshop",
+    "sub": "1 worker · no loading bay",
+    "staff": 1,
+    "focus": "Small meth line with one chemist",
+    "note": "Two chemistry stations into one oven plus a mixer: exactly the 4 stations one chemist can run. You bag and sell.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 17,
+      "kind": "chem",
+      "label": "Chemistry Stations",
+      "count": "2"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 48,
+      "h": 17,
+      "kind": "chem",
+      "label": "Lab Oven",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 21,
+      "w": 46,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 48,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 44,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: Pseudo, Acid, Phosphorus",
+      "count": ""
+     },
+     {
+      "x": 48,
+      "y": 40,
+      "w": 24,
+      "h": 18,
+      "kind": "bed",
+      "label": "Worker bed",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 40,
+      "w": 24,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: finished",
+      "count": ""
+     }
+    ],
+    "staffList": [
+     [
+      "chemist",
+      1,
+      "2 Chemistry Stations, the Lab Oven and the Mixing Station (4 stations)"
+     ]
+    ]
+   },
+   {
+    "id": "sweatshop:shrooms",
+    "prop": "sweatshop",
+    "drug": "shrooms",
+    "name": "Sweatshop",
+    "sub": "1 worker · no loading bay",
+    "staff": 1,
+    "focus": "Four beds and a spawn station",
+    "note": "Wall off a corner with the AC for the beds. Your one botanist makes spawn and keeps the beds misted; you mix and bag.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 58,
+      "h": 36,
+      "kind": "cold",
+      "label": "Mushroom Beds + AC",
+      "count": "4 + 1"
+     },
+     {
+      "x": 62,
+      "y": 2,
+      "w": 36,
+      "h": 17,
+      "kind": "grow",
+      "label": "Spawn Station",
+      "count": "1"
+     },
+     {
+      "x": 62,
+      "y": 21,
+      "w": 36,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 36,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: spores, grain, substrate",
+      "count": ""
+     },
+     {
+      "x": 72,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "bed",
+      "label": "Worker bed",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      1,
+      "Spawn Station and the 4 beds"
+     ]
+    ]
+   },
+   {
+    "id": "sweatshop:cocaine",
+    "prop": "sweatshop",
+    "drug": "cocaine",
+    "name": "Sweatshop",
+    "sub": "1 worker · no loading bay",
+    "staff": 1,
+    "focus": "Starter coke line",
+    "note": "Six coca pots and a drying rack for the botanist. You run the cauldron, oven and bagging.",
+    "warn": "Only one worker, so you run the cauldron and oven yourself, and 6 pots fill a batch slowly. Fine for a first coke line; the Barn scales much better.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights (coca)",
+      "count": "6"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 22,
+      "h": 17,
+      "kind": "dry",
+      "label": "Drying Rack",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 2,
+      "w": 24,
+      "h": 17,
+      "kind": "chem",
+      "label": "Cauldron",
+      "count": "1"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 22,
+      "h": 17,
+      "kind": "chem",
+      "label": "Lab Oven",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 21,
+      "w": 24,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 46,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: seeds, gas, ingredients",
+      "count": ""
+     },
+     {
+      "x": 50,
+      "y": 40,
+      "w": 22,
+      "h": 18,
+      "kind": "bed",
+      "label": "Worker bed",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 40,
+      "w": 24,
+      "h": 18,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      1,
+      "The 6 pots and the Drying Rack"
+     ]
+    ]
+   },
+   {
+    "id": "storage:weed",
+    "prop": "storage",
+    "drug": "weed",
+    "name": "Storage Unit",
+    "sub": "1 worker · 1 loading bay",
+    "staff": 1,
+    "focus": "Supply depot + small grow",
+    "note": "Point the loading bay at a large storage rack so supply deliveries land on the shelf. One botanist runs the pots, or swap them for a handler and use this as a depot for your other properties.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 44,
+      "h": 36,
+      "kind": "store",
+      "label": "Large storage racks",
+      "count": "2"
+     },
+     {
+      "x": 48,
+      "y": 2,
+      "w": 50,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights",
+      "count": "8"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay → rack",
+      "count": "1"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 66,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bed",
+      "label": "Locker",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      1,
+      "The 8 pots (swap for a handler if you use it as a depot)"
+     ]
+    ]
+   },
+   {
+    "id": "storage:meth",
+    "prop": "storage",
+    "drug": "meth",
+    "name": "Storage Unit",
+    "sub": "1 worker · 1 loading bay",
+    "staff": 1,
+    "focus": "Small automated meth line",
+    "note": "Deliveries of Pseudo, Acid and Phosphorus land on the rack by the bay. One chemist runs two chemistry stations, an oven and a mixer; you bag.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 17,
+      "kind": "chem",
+      "label": "Chemistry Stations",
+      "count": "2"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 48,
+      "h": 17,
+      "kind": "chem",
+      "label": "Lab Oven",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 21,
+      "w": 46,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 48,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay → rack",
+      "count": "1"
+     },
+     {
+      "x": 36,
+      "y": 40,
+      "w": 34,
+      "h": 18,
+      "kind": "store",
+      "label": "Large storage rack",
+      "count": "1"
+     },
+     {
+      "x": 72,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "bed",
+      "label": "Locker",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "chemist",
+      1,
+      "2 Chemistry Stations, the Lab Oven and the Mixing Station (4 stations)"
+     ]
+    ]
+   },
+   {
+    "id": "storage:shrooms",
+    "prop": "storage",
+    "drug": "shrooms",
+    "name": "Storage Unit",
+    "sub": "1 worker · 1 loading bay",
+    "staff": 1,
+    "focus": "Small cold room",
+    "note": "A closed unit is easy to keep cold. Supplies come in at the bay; one botanist makes spawn and tends the beds.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 58,
+      "h": 36,
+      "kind": "cold",
+      "label": "Mushroom Beds + AC",
+      "count": "4 + 1"
+     },
+     {
+      "x": 62,
+      "y": 2,
+      "w": 36,
+      "h": 17,
+      "kind": "grow",
+      "label": "Spawn Station",
+      "count": "1"
+     },
+     {
+      "x": 62,
+      "y": 21,
+      "w": 36,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay → rack",
+      "count": "1"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 66,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bed",
+      "label": "Locker",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      1,
+      "Spawn Station and the 4 beds"
+     ]
+    ]
+   },
+   {
+    "id": "storage:cocaine",
+    "prop": "storage",
+    "drug": "cocaine",
+    "name": "Storage Unit",
+    "sub": "1 worker · 1 loading bay",
+    "staff": 1,
+    "focus": "Small coke line",
+    "note": "Coca seeds and gasoline come in at the bay. The botanist grows and dries; you run the cauldron and oven.",
+    "warn": "Only one worker, so you run the cauldron and oven yourself. The Barn is much better for coke once you can afford it.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights (coca)",
+      "count": "6"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 22,
+      "h": 17,
+      "kind": "dry",
+      "label": "Drying Rack",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 2,
+      "w": 24,
+      "h": 17,
+      "kind": "chem",
+      "label": "Cauldron",
+      "count": "1"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 22,
+      "h": 17,
+      "kind": "chem",
+      "label": "Lab Oven",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 21,
+      "w": 24,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Station",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay → rack",
+      "count": "1"
+     },
+     {
+      "x": 36,
+      "y": 40,
+      "w": 34,
+      "h": 18,
+      "kind": "store",
+      "label": "Large storage rack",
+      "count": "1"
+     },
+     {
+      "x": 72,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "bed",
+      "label": "Locker",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      1,
+      "The 6 pots and the Drying Rack"
+     ]
+    ]
+   },
+   {
+    "id": "bungalow:weed",
+    "prop": "bungalow",
+    "drug": "weed",
+    "name": "Bungalow",
+    "sub": "5 workers · 1 loading bay",
+    "staff": 5,
+    "focus": "Full weed house",
+    "note": "Three botanists on 24 pots, racks to bump quality, a chemist on the mixers and a handler bagging by the bay.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 50,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights",
+      "count": "24"
+     },
+     {
+      "x": 54,
+      "y": 2,
+      "w": 20,
+      "h": 17,
+      "kind": "dry",
+      "label": "Drying Racks",
+      "count": "2"
+     },
+     {
+      "x": 76,
+      "y": 2,
+      "w": 22,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Stations",
+      "count": "2"
+     },
+     {
+      "x": 54,
+      "y": 21,
+      "w": 20,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "1"
+     },
+     {
+      "x": 76,
+      "y": 21,
+      "w": 22,
+      "h": 17,
+      "kind": "store",
+      "label": "Shelf: finished",
+      "count": ""
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "store",
+      "label": "Supply shelves",
+      "count": "3"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "bed",
+      "label": "Beds / lockers",
+      "count": "5"
+     },
+     {
+      "x": 66,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      3,
+      "8 pots each (one also loads the drying racks)"
+     ],
+     [
+      "chemist",
+      1,
+      "Both Mixing Stations"
+     ],
+     [
+      "handler",
+      1,
+      "Packaging, then finished product to the shelf by the bay"
+     ]
+    ]
+   },
+   {
+    "id": "bungalow:meth",
+    "prop": "bungalow",
+    "drug": "meth",
+    "name": "Bungalow",
+    "sub": "5 workers · 1 loading bay",
+    "staff": 5,
+    "focus": "Meth house",
+    "note": "Four chemistry stations feed three ovens, then two mixers. Three chemists cover the 9 stations; a handler bags.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 17,
+      "kind": "chem",
+      "label": "Chemistry Stations",
+      "count": "4"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 48,
+      "h": 17,
+      "kind": "chem",
+      "label": "Lab Ovens",
+      "count": "3"
+     },
+     {
+      "x": 2,
+      "y": 21,
+      "w": 46,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Stations",
+      "count": "2"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 48,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: Pseudo, Acid, Phosphorus",
+      "count": "3"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "bed",
+      "label": "Beds / lockers",
+      "count": "5"
+     },
+     {
+      "x": 66,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "chemist",
+      3,
+      "4 Chemistry Stations · 3 Lab Ovens + 1 Mixer · 1 Mixer"
+     ],
+     [
+      "handler",
+      1,
+      "Packaging and restocking the supply shelves from the bay"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans by the stations"
+     ]
+    ]
+   },
+   {
+    "id": "bungalow:shrooms",
+    "prop": "bungalow",
+    "drug": "shrooms",
+    "name": "Bungalow",
+    "sub": "5 workers · 1 loading bay",
+    "staff": 5,
+    "focus": "Shroom house",
+    "note": "Turn the main room into a cold room with two AC units and ten beds. Two botanists split spawn and beds.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 60,
+      "h": 36,
+      "kind": "cold",
+      "label": "Mushroom Beds + AC",
+      "count": "10 + 2"
+     },
+     {
+      "x": 64,
+      "y": 2,
+      "w": 34,
+      "h": 17,
+      "kind": "grow",
+      "label": "Spawn Station",
+      "count": "1"
+     },
+     {
+      "x": 64,
+      "y": 21,
+      "w": 34,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Stations",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 22,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "1"
+     },
+     {
+      "x": 26,
+      "y": 40,
+      "w": 24,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: spores, grain, substrate",
+      "count": "2"
+     },
+     {
+      "x": 52,
+      "y": 40,
+      "w": 22,
+      "h": 18,
+      "kind": "bed",
+      "label": "Beds / lockers",
+      "count": "5"
+     },
+     {
+      "x": 76,
+      "y": 40,
+      "w": 22,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      2,
+      "One on the Spawn Station + 3 beds, one on the other 7 beds"
+     ],
+     [
+      "chemist",
+      1,
+      "Both Mixing Stations"
+     ],
+     [
+      "handler",
+      1,
+      "Packaging"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans"
+     ]
+    ]
+   },
+   {
+    "id": "bungalow:cocaine",
+    "prop": "bungalow",
+    "drug": "cocaine",
+    "name": "Bungalow",
+    "sub": "5 workers · 1 loading bay",
+    "staff": 5,
+    "focus": "Mid-size coke line",
+    "note": "Sixteen coca pots and two racks for the botanists; one chemist runs the cauldron, oven and mixer.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights (coca)",
+      "count": "16"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 22,
+      "h": 17,
+      "kind": "dry",
+      "label": "Drying Racks",
+      "count": "2"
+     },
+     {
+      "x": 74,
+      "y": 2,
+      "w": 24,
+      "h": 17,
+      "kind": "chem",
+      "label": "Cauldron + Lab Oven",
+      "count": "1 + 1"
+     },
+     {
+      "x": 50,
+      "y": 21,
+      "w": 22,
+      "h": 17,
+      "kind": "mix",
+      "label": "Mixing Station",
+      "count": "1"
+     },
+     {
+      "x": 74,
+      "y": 21,
+      "w": 24,
+      "h": 17,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "1"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: seeds, gas, ingredients",
+      "count": "3"
+     },
+     {
+      "x": 34,
+      "y": 40,
+      "w": 30,
+      "h": 18,
+      "kind": "bed",
+      "label": "Beds / lockers",
+      "count": "5"
+     },
+     {
+      "x": 66,
+      "y": 40,
+      "w": 32,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bay",
+      "count": "1"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      2,
+      "8 pots each, plus the drying racks"
+     ],
+     [
+      "chemist",
+      1,
+      "Cauldron, Lab Oven and Mixing Station"
+     ],
+     [
+      "handler",
+      1,
+      "Dried leaves to the cauldron, then packaging"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans near the grow area"
+     ]
+    ]
+   },
+   {
+    "id": "barn:weed",
+    "prop": "barn",
+    "drug": "weed",
+    "name": "The Barn",
+    "sub": "10 workers · 2 loading bays",
+    "staff": 10,
+    "focus": "Weed farm",
+    "note": "Five botanists on 40 pots in the main hall, drying racks for quality, and a mixing and packing line by the bays.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 56,
+      "h": 36,
+      "kind": "grow",
+      "label": "Pots + lights",
+      "count": "40"
+     },
+     {
+      "x": 60,
+      "y": 2,
+      "w": 18,
+      "h": 16,
+      "kind": "dry",
+      "label": "Drying Racks",
+      "count": "4"
+     },
+     {
+      "x": 80,
+      "y": 2,
+      "w": 18,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Mk2",
+      "count": "2"
+     },
+     {
+      "x": 60,
+      "y": 20,
+      "w": 38,
+      "h": 16,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 34,
+      "h": 18,
+      "kind": "store",
+      "label": "Supply shelves",
+      "count": "4"
+     },
+     {
+      "x": 38,
+      "y": 40,
+      "w": 22,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: finished",
+      "count": "2"
+     },
+     {
+      "x": 62,
+      "y": 40,
+      "w": 16,
+      "h": 18,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 80,
+      "y": 40,
+      "w": 18,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      5,
+      "8 pots each (one also on the drying racks)"
+     ],
+     [
+      "chemist",
+      1,
+      "Both Mixing Stations"
+     ],
+     [
+      "handler",
+      3,
+      "Two on packaging, one moving buds racks → mixers"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans around the hall"
+     ]
+    ]
+   },
+   {
+    "id": "barn:meth",
+    "prop": "barn",
+    "drug": "meth",
+    "name": "The Barn",
+    "sub": "10 workers · 2 loading bays",
+    "staff": 10,
+    "focus": "Big meth line",
+    "note": "Plenty of floor for eight chemistry stations, four ovens and four Mk2 mixers. Four chemists cover the 16 stations.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 16,
+      "kind": "chem",
+      "label": "Chemistry Stations",
+      "count": "8"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 30,
+      "h": 16,
+      "kind": "chem",
+      "label": "Lab Ovens",
+      "count": "4"
+     },
+     {
+      "x": 82,
+      "y": 2,
+      "w": 16,
+      "h": 16,
+      "kind": "store",
+      "label": "Pseudo/Acid/Phos",
+      "count": "3"
+     },
+     {
+      "x": 2,
+      "y": 20,
+      "w": 46,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Station Mk2 row",
+      "count": "4"
+     },
+     {
+      "x": 50,
+      "y": 20,
+      "w": 48,
+      "h": 16,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "3"
+     },
+     {
+      "x": 2,
+      "y": 38,
+      "w": 40,
+      "h": 20,
+      "kind": "store",
+      "label": "Mix ingredient shelves",
+      "count": "3"
+     },
+     {
+      "x": 44,
+      "y": 38,
+      "w": 16,
+      "h": 20,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 62,
+      "y": 38,
+      "w": 36,
+      "h": 20,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "chemist",
+      4,
+      "4 stations each: 2 on cooking, 1 on ovens, 1 on mixers"
+     ],
+     [
+      "handler",
+      4,
+      "Three on packaging, one restocking from the bays"
+     ],
+     [
+      "cleaner",
+      1,
+      "Covers the hall"
+     ],
+     [
+      "",
+      1,
+      "Spare slot"
+     ]
+    ]
+   },
+   {
+    "id": "barn:shrooms",
+    "prop": "barn",
+    "drug": "shrooms",
+    "name": "The Barn",
+    "sub": "10 workers · 2 loading bays",
+    "staff": 10,
+    "focus": "Shroom farm",
+    "note": "Wall off most of the hall as a cold room with two AC units and sixteen beds, fed by two spawn stations.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 60,
+      "h": 36,
+      "kind": "cold",
+      "label": "Mushroom Beds + AC",
+      "count": "16 + 2"
+     },
+     {
+      "x": 64,
+      "y": 2,
+      "w": 34,
+      "h": 16,
+      "kind": "grow",
+      "label": "Spawn Stations",
+      "count": "2"
+     },
+     {
+      "x": 64,
+      "y": 20,
+      "w": 34,
+      "h": 18,
+      "kind": "mix",
+      "label": "Mixing Mk2",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "2"
+     },
+     {
+      "x": 30,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: spores, grain, substrate",
+      "count": "3"
+     },
+     {
+      "x": 58,
+      "y": 40,
+      "w": 18,
+      "h": 18,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 78,
+      "y": 40,
+      "w": 20,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      4,
+      "One on the spawn stations, three on the beds (about 5–6 each)"
+     ],
+     [
+      "chemist",
+      1,
+      "Both Mixing Stations"
+     ],
+     [
+      "handler",
+      3,
+      "Two on packaging, one restocking"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans"
+     ],
+     [
+      "",
+      1,
+      "Spare slot"
+     ]
+    ]
+   },
+   {
+    "id": "barn:cocaine",
+    "prop": "barn",
+    "drug": "cocaine",
+    "name": "The Barn",
+    "sub": "10 workers · 2 loading bays",
+    "staff": 10,
+    "focus": "Coke farm",
+    "note": "The Barn's best use: 32 coca pots, four drying racks, two cauldrons and two ovens, with mixing and packing by the bays.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 50,
+      "h": 34,
+      "kind": "grow",
+      "label": "Pots + lights (coca)",
+      "count": "32"
+     },
+     {
+      "x": 54,
+      "y": 2,
+      "w": 20,
+      "h": 16,
+      "kind": "dry",
+      "label": "Drying Racks",
+      "count": "4"
+     },
+     {
+      "x": 76,
+      "y": 2,
+      "w": 22,
+      "h": 16,
+      "kind": "chem",
+      "label": "Cauldrons + Lab Ovens",
+      "count": "2 + 2"
+     },
+     {
+      "x": 54,
+      "y": 20,
+      "w": 20,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Mk2",
+      "count": "2"
+     },
+     {
+      "x": 76,
+      "y": 20,
+      "w": 22,
+      "h": 16,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 38,
+      "w": 34,
+      "h": 20,
+      "kind": "store",
+      "label": "Shelf: seeds, gasoline",
+      "count": "3"
+     },
+     {
+      "x": 38,
+      "y": 38,
+      "w": 22,
+      "h": 20,
+      "kind": "store",
+      "label": "Mix ingredient shelves",
+      "count": "2"
+     },
+     {
+      "x": 62,
+      "y": 38,
+      "w": 16,
+      "h": 20,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 80,
+      "y": 38,
+      "w": 18,
+      "h": 20,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      4,
+      "8 pots each (two also load the drying racks)"
+     ],
+     [
+      "chemist",
+      2,
+      "One on 2 Cauldrons + 2 Lab Ovens, one on both mixers"
+     ],
+     [
+      "handler",
+      3,
+      "One moving leaves racks → cauldrons, two on packaging"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans around the hall"
+     ]
+    ]
+   },
+   {
+    "id": "warehouse:weed",
+    "prop": "warehouse",
+    "drug": "weed",
+    "name": "Docks Warehouse",
+    "sub": "10 workers · 2 loading bays · no sink",
+    "staff": 10,
+    "focus": "Weed with sprinklers",
+    "note": "Rows of pots on sprinklers, racks for quality, and a mixing and packing line at the bays.",
+    "warn": "No sink, so watering is the hard part: put a sprinkler on every pot (or use a soil pourer) and keep them topped up. The Barn is easier for weed.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 56,
+      "h": 34,
+      "kind": "grow",
+      "label": "Pots + sprinklers",
+      "count": "32"
+     },
+     {
+      "x": 60,
+      "y": 2,
+      "w": 18,
+      "h": 16,
+      "kind": "dry",
+      "label": "Drying Racks",
+      "count": "4"
+     },
+     {
+      "x": 80,
+      "y": 2,
+      "w": 18,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Mk2",
+      "count": "2"
+     },
+     {
+      "x": 60,
+      "y": 20,
+      "w": 38,
+      "h": 16,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 38,
+      "w": 30,
+      "h": 20,
+      "kind": "store",
+      "label": "Shelf: seeds, soil, ingredients",
+      "count": "4"
+     },
+     {
+      "x": 34,
+      "y": 38,
+      "w": 24,
+      "h": 20,
+      "kind": "store",
+      "label": "Shelf: finished",
+      "count": "2"
+     },
+     {
+      "x": 60,
+      "y": 38,
+      "w": 14,
+      "h": 20,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 76,
+      "y": 38,
+      "w": 22,
+      "h": 20,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      4,
+      "8 pots each (one also on the racks)"
+     ],
+     [
+      "chemist",
+      1,
+      "Both Mixing Stations"
+     ],
+     [
+      "handler",
+      3,
+      "Two on packaging, one restocking"
+     ],
+     [
+      "cleaner",
+      1,
+      "Covers the floor"
+     ],
+     [
+      "",
+      1,
+      "Spare slot"
+     ]
+    ]
+   },
+   {
+    "id": "warehouse:meth",
+    "prop": "warehouse",
+    "drug": "meth",
+    "name": "Docks Warehouse",
+    "sub": "10 workers · 2 loading bays · no sink",
+    "staff": 10,
+    "focus": "Meth factory + mixing line",
+    "note": "Built for volume: four chemistry stations feeding three ovens, a row of Mk2 mixers, and handlers packing at the bays.",
+    "warn": "",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 46,
+      "h": 16,
+      "kind": "chem",
+      "label": "Chemistry Stations",
+      "count": "4"
+     },
+     {
+      "x": 50,
+      "y": 2,
+      "w": 30,
+      "h": 16,
+      "kind": "chem",
+      "label": "Lab Ovens",
+      "count": "3"
+     },
+     {
+      "x": 82,
+      "y": 2,
+      "w": 16,
+      "h": 16,
+      "kind": "store",
+      "label": "Pseudo/Acid/Phos shelf",
+      "count": ""
+     },
+     {
+      "x": 2,
+      "y": 20,
+      "w": 46,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Station Mk2 row",
+      "count": "4"
+     },
+     {
+      "x": 50,
+      "y": 20,
+      "w": 48,
+      "h": 16,
+      "kind": "chem",
+      "label": "Extra cook line (expand here)",
+      "count": "2 + 1"
+     },
+     {
+      "x": 2,
+      "y": 38,
+      "w": 30,
+      "h": 20,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "3"
+     },
+     {
+      "x": 34,
+      "y": 38,
+      "w": 24,
+      "h": 20,
+      "kind": "store",
+      "label": "Mix ingredient shelves",
+      "count": "3"
+     },
+     {
+      "x": 60,
+      "y": 38,
+      "w": 14,
+      "h": 20,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 76,
+      "y": 38,
+      "w": 22,
+      "h": 20,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "chemist",
+      4,
+      "4 Chemistry Stations · 3 Lab Ovens + 1 Mixer · 3 Mixers · the extra line"
+     ],
+     [
+      "handler",
+      4,
+      "Three on packaging, one restocking shelves from the bays"
+     ],
+     [
+      "cleaner",
+      1,
+      "Covers the whole floor"
+     ],
+     [
+      "",
+      1,
+      "Spare slot: another chemist if the ovens back up"
+     ]
+    ]
+   },
+   {
+    "id": "warehouse:shrooms",
+    "prop": "warehouse",
+    "drug": "shrooms",
+    "name": "Docks Warehouse",
+    "sub": "10 workers · 2 loading bays · no sink",
+    "staff": 10,
+    "focus": "Big cold room",
+    "note": "Section off a cold room with two AC units and sixteen beds; spawn, mix and pack along the far wall.",
+    "warn": "No sink here. Check your botanists can keep the beds misted; if they can't, the Barn is the better shroom farm.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 60,
+      "h": 36,
+      "kind": "cold",
+      "label": "Mushroom Beds + AC",
+      "count": "16 + 2"
+     },
+     {
+      "x": 64,
+      "y": 2,
+      "w": 34,
+      "h": 16,
+      "kind": "grow",
+      "label": "Spawn Stations",
+      "count": "2"
+     },
+     {
+      "x": 64,
+      "y": 20,
+      "w": 34,
+      "h": 18,
+      "kind": "mix",
+      "label": "Mixing Mk2",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "2"
+     },
+     {
+      "x": 30,
+      "y": 40,
+      "w": 26,
+      "h": 18,
+      "kind": "store",
+      "label": "Shelf: spores, grain, substrate",
+      "count": "3"
+     },
+     {
+      "x": 58,
+      "y": 40,
+      "w": 18,
+      "h": 18,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 78,
+      "y": 40,
+      "w": 20,
+      "h": 18,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      4,
+      "One on the spawn stations, three on the beds"
+     ],
+     [
+      "chemist",
+      1,
+      "Both Mixing Stations"
+     ],
+     [
+      "handler",
+      3,
+      "Two on packaging, one restocking"
+     ],
+     [
+      "cleaner",
+      1,
+      "Trash cans"
+     ],
+     [
+      "",
+      1,
+      "Spare slot"
+     ]
+    ]
+   },
+   {
+    "id": "warehouse:cocaine",
+    "prop": "warehouse",
+    "drug": "cocaine",
+    "name": "Docks Warehouse",
+    "sub": "10 workers · 2 loading bays · no sink",
+    "staff": 10,
+    "focus": "Coke line with sprinklers",
+    "note": "Coca pots on sprinklers, drying racks, two cauldrons and two ovens, with mixing and packing at the bays.",
+    "warn": "No sink, so the coca pots need sprinklers (or a soil pourer). The Barn is the better coke farm.",
+    "zones": [
+     {
+      "x": 2,
+      "y": 2,
+      "w": 50,
+      "h": 34,
+      "kind": "grow",
+      "label": "Pots + sprinklers (coca)",
+      "count": "24"
+     },
+     {
+      "x": 54,
+      "y": 2,
+      "w": 20,
+      "h": 16,
+      "kind": "dry",
+      "label": "Drying Racks",
+      "count": "3"
+     },
+     {
+      "x": 76,
+      "y": 2,
+      "w": 22,
+      "h": 16,
+      "kind": "chem",
+      "label": "Cauldrons + Lab Ovens",
+      "count": "2 + 2"
+     },
+     {
+      "x": 54,
+      "y": 20,
+      "w": 20,
+      "h": 16,
+      "kind": "mix",
+      "label": "Mixing Mk2",
+      "count": "2"
+     },
+     {
+      "x": 76,
+      "y": 20,
+      "w": 22,
+      "h": 16,
+      "kind": "pack",
+      "label": "Packaging Mk2",
+      "count": "2"
+     },
+     {
+      "x": 2,
+      "y": 38,
+      "w": 34,
+      "h": 20,
+      "kind": "store",
+      "label": "Shelf: seeds, gasoline",
+      "count": "3"
+     },
+     {
+      "x": 38,
+      "y": 38,
+      "w": 20,
+      "h": 20,
+      "kind": "store",
+      "label": "Mix ingredient shelves",
+      "count": "2"
+     },
+     {
+      "x": 60,
+      "y": 38,
+      "w": 16,
+      "h": 20,
+      "kind": "bed",
+      "label": "Lockers",
+      "count": "10"
+     },
+     {
+      "x": 78,
+      "y": 38,
+      "w": 20,
+      "h": 20,
+      "kind": "bay",
+      "label": "Loading bays",
+      "count": "2"
+     }
+    ],
+    "staffList": [
+     [
+      "botanist",
+      3,
+      "8 pots each (one also on the racks)"
+     ],
+     [
+      "chemist",
+      2,
+      "One on the cauldrons + ovens, one on the mixers"
+     ],
+     [
+      "handler",
+      3,
+      "One moving leaves to the cauldrons, two on packaging"
+     ],
+     [
+      "cleaner",
+      1,
+      "Covers the floor"
+     ],
+     [
+      "",
+      1,
+      "Spare slot"
+     ]
+    ]
+   }
   ],
 
   /* Calculator numbers */

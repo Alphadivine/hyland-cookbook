@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12 — v1.6.0 layouts per drug
+
+- Layouts now follow the drug picked at the top of Production: every property has its own Weed, Meth, Shrooms and Cocaine layout (24 suggested layouts). Before, switching drug kept showing the same layout.
+- Poor fits (for example coke in the Motel Room, or weed in the Docks Warehouse with no sink) still get a working layout plus a ⚠️ note on why another property is better.
+- Saving, Reset to suggested and sharing with the crew are now per property and drug. Layouts saved in 1.5.0 move to the drug they were built for (Barn → Cocaine, Docks Warehouse → Meth, the rest → Weed).
+- Worker 1.6.0 accepts `property:drug` layout keys. Needs `npx wrangler deploy`.
+
 ## 2026-12 — v1.5.0 layout editor
 
 - Layouts can now be edited: drag zones to move them, drag the corner to resize (works on phones too), add or remove zones, change a zone's name, type and count, and edit the worker rows. The worker total shows against the property's limit and turns red when you go over.
