@@ -24,7 +24,7 @@ window.PRODUCTION = {
         { title: 'Buy seeds', where: 'Albert Hoover (texts) or the hardware store', detail: 'OG Kush $30, Sour Diesel $35, Green Crack $40, Granddaddy Purple $45 per seed.' },
         { title: 'Plant', where: 'Grow Tent ($100) or pot + soil + light', detail: 'Grow Tent: 8 buds. Pot (plastic, moisture-preserving or air) under a light: 12 buds. Air Pot ($120) grows faster but dries out faster.' },
         { title: 'Add additives (optional)', where: 'Pour on the planted seed', detail: 'PGR: +yield, −1 quality. Speed Grow: about half the grow time, −1 quality. Fertilizer: +1 quality. All three together: fast, 16 buds, normal quality.' },
-        { title: 'Water and grow', where: 'About 6 in-game hours', detail: 'Keep it watered. Better lights speed it up: LED ($80) about 15% faster, Full Spectrum (Peddler V) faster still.' },
+        { title: 'Water and grow', where: 'About 6¼ in-game hours in a pot (about 6¾ in a tent)', detail: 'Keep it watered. A pot gives 12 buds, a tent 8 (PGR adds 4). Better lights speed it up: LED ($80) 15% faster, Full Spectrum ($200) 30% faster; tents don\'t get the light bonus.' },
         { title: 'Harvest', where: 'Trimmers', detail: 'Electric Trimmers (Street Rat V) harvest a whole plant at once.' },
         { title: 'Dry (optional)', where: 'Drying Rack ($250, Hustler III)', detail: '+1 quality tier per 12 in-game hours. Better quality keeps picky customers happy.' },
         { title: 'Mix', where: 'Mixing Station', detail: 'One ingredient per bud. Use a Best Mixes recipe or the Mix Lab.' },
@@ -35,7 +35,7 @@ window.PRODUCTION = {
       name: 'Meth', icon: '💎', product: 'meth', unit: 'crystal',
       summary: 'Pseudo + Acid + Phosphorus → chemistry station → lab oven → mix → package. Easy to automate.',
       steps: [
-        { title: 'Get ingredients', where: 'Shirley Watts (Pseudo), Oscar (Acid, Phosphorus)', detail: 'Pseudo about $60–80 depending on quality (High-Quality Pseudo at Bagman V). Acid and Phosphorus $40 each.' },
+        { title: 'Get ingredients', where: 'Shirley Watts (Pseudo), Oscar (Acid, Phosphorus)', detail: 'Low-Quality Pseudo $60 (from the start), Pseudo $80 (Hustler III), High-Quality Pseudo $110 (Bagman V). Better Pseudo makes better meth. Acid and Phosphorus $40 each.' },
         { title: 'Cook', where: 'Chemistry Station ($1,000, Oscar)', detail: 'Pseudo + Acid + Phosphorus → Liquid Meth. About 8 in-game hours.' },
         { title: 'Bake', where: 'Lab Oven ($1,000, Oscar)', detail: 'Pour in the Liquid Meth, bake about 6 in-game hours, then smash the tray. One batch makes 10.' },
         { title: 'Mix', where: 'Mixing Station', detail: 'Meth\'s $70 base doubles or triples with a good recipe. Check Best Mixes.' },
@@ -51,7 +51,7 @@ window.PRODUCTION = {
         { title: 'Make spawn', where: 'Mushroom Spawn Station ($1,500, Oscar)', detail: 'Grain Bag + Spore Syringe → Shroom Spawn.' },
         { title: 'Fill a bed', where: 'Mushroom Bed ($200, Oscar)', detail: 'Substrate in, spawn on top, mix, then mist with a Spray Bottle ($15).' },
         { title: 'Keep it cold', where: 'AC Unit ($1,800, hardware store)', detail: 'Shrooms only grow below 59°F. Check the temperature heatmap.' },
-        { title: 'Harvest', where: 'Trimmers', detail: 'Roughly 16 shrooms per bed.' },
+        { title: 'Harvest', where: 'Electric Plant Trimmers', detail: '16 shrooms per bed (24 with PGR), after about 12 in-game hours.' },
         { title: 'Mix and package', where: 'Mixing + Packaging Stations', detail: 'Raw shrooms sell for $65 with no base effect, so even one mix (Viagor) pays.' },
       ],
     },
@@ -60,7 +60,7 @@ window.PRODUCTION = {
       summary: 'Coca seed → grow → dry → cauldron with gasoline → lab oven → mix → package. Slowest chain, highest value.',
       steps: [
         { title: 'Buy coca seeds', where: 'Salvador Moreno (Docks, Enforcer I)', detail: '$80 per seed.' },
-        { title: 'Grow coca', where: 'Pots under lights', detail: 'About 9 leaves per plant in a pot (6 in a tent), up to 16 with PGR. Coca has the longest grow time in the game.' },
+        { title: 'Grow coca', where: 'Pots under lights', detail: '12 leaves per plant in a pot (18 with PGR), 6 in a tent. About 24 in-game hours in a pot (27 in a tent), the longest grow in the game.' },
         { title: 'Dry the leaves', where: 'Drying Rack ($250)', detail: 'Optional but raises quality. About 12 in-game hours per tier.' },
         { title: 'Cauldron', where: 'Cauldron (Oscar)', detail: '20 coca leaves + 1 Gasoline → 10 Cocaine Base. About 6 in-game hours. Holds 80 leaves and 20 gas, so four batches queue.' },
         { title: 'Bake', where: 'Lab Oven ($1,000)', detail: 'Cocaine Base → Cocaine, about 6 in-game hours.' },
@@ -123,8 +123,9 @@ window.PRODUCTION = {
     trim:      { name: 'Plant Trimmers', price: 10, shop: 'dan', cat: 'tool' },
     trimmers:  { name: 'Electric Plant Trimmers', price: 50, shop: 'dan', cat: 'tool' },
   },
-  // Rough production runs per in-game day, used only for the payback estimate (you can change it in the app).
-  runsPerDay: { weed: 1, meth: 2, shrooms: 1, cocaine: 0.5 },
+  // Production runs per in-game day for the payback estimate (you can change it in the app). From grow/cook times:
+  // weed ~6¼ h in a pot, meth 8 h cook + 6 h bake, shrooms ~12 h, coca ~24 h then 6 h cauldron + 6 h oven. Workers add some downtime.
+  runsPerDay: { weed: 3, meth: 2.5, shrooms: 1.5, cocaine: 0.8 },
   soil: 10,
 
   /* Suggested layouts: one per property per drug. Diagrams are schematic (zones, not exact walls). Grid is 100 × 60.
@@ -2355,8 +2356,8 @@ window.PRODUCTION = {
   /* Calculator numbers */
   calc: {
     weed: { containers: { tent: 8, pot: 12, pgr: 16 }, seed: { 'og-kush': 30, 'sour-diesel': 35, 'green-crack': 40, gdp: 45 }, perBotanist: 8 },
-    cocaine: { containers: { tent: 6, pot: 9, pgr: 16 }, seed: 80, leavesPerBatch: 20, batch: 10, gas: 5, perBotanist: 8 },
-    meth: { batch: 10, pseudo: 70, acid: 40, phos: 40 },
+    cocaine: { containers: { tent: 6, pot: 12, pgr: 18 }, seed: 80, leavesPerBatch: 20, batch: 10, gas: 5, perBotanist: 8 },
+    meth: { batch: 10, pseudo: 80, pseudoGrades: { low: ['Low-Quality Pseudo', 60], std: ['Pseudo', 80], high: ['High-Quality Pseudo', 110] }, acid: 40, phos: 40 },
     shrooms: { perBed: 16, kit: 200 },
     perChemist: 4,
   },

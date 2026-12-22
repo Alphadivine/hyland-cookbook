@@ -1,8 +1,13 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.8.2';
+  const APP_VERSION = '1.9.0';
   const WHATS_NEW = [
+    { v: '1.9.0', date: 'Dec 21, 2026', items: [
+      '🎪 Special customers: the Mix Lab shows what the Hippies, Party Bus, Businessmen or Bikers would pay for your mix, and 🏆 finds the best mix for each group. Full details in Guide → Special customers.',
+      '🚗 Vehicles in the Property tab: all 7 cars (including the Hotbox) and 6 skateboards with prices, trunk space and an "I own this" tick.',
+      'Data check: coca gives 12 leaves per plant in a pot (was 9), so coke numbers went up. Pick your Pseudo grade ($60 / $80 / $110) for meth costs. Grow times and yields confirmed.',
+    ]},
     { v: '1.8.2', date: 'Dec 21, 2026', items: [
       'Worker limits updated from the patch notes: Storage Unit 3 (was 1), Docks Warehouse 12 (was 10), Hyland Manor 12.',
       'Storage Unit and Docks Warehouse layouts now use the extra workers, with more pots, stations and beds to match.',
@@ -104,7 +109,7 @@
     toolResults: null, toolBusy: false,
     recipes: store.get('recipes', []), vid: '', libTab: 'best',
     owned: store.get('owned', []), dirty: store.get('dirty', 25000),
-    prod: store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }),
+    prod: { pseudo: 'std', ...store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }) },
     cook: store.get('cook', null), compare: store.get('compare', []),
     setup: store.get('setup', { recipe: '', runs: {}, cash: '' }), setupChecks: store.get('setupChecks', {}),
     qplan: store.get('qplan', null),
@@ -318,6 +323,7 @@
             </div>
           </section>
           ${r.steps.length ? `<section class="panel panel-pad"><div class="section-title"><span>Step by step</span>${r.steps.length > 1 ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">drag ⋮⋮ or use ▲▼ to reorder</span>' : ''}</div><div class="steps" id="steps">${steps}</div></section>` : ''}
+          ${renderSpecialPanel(L.product, r)}
         </aside>
       </div>
       <button class="mini-bar" data-act="totop" aria-label="Show the full result">
@@ -384,6 +390,7 @@
         if (S.lab.ings.length >= 20) { toast('That\'s a lot of mixing. 20 steps max.', true); return; }
         S.lab.ings.push(t.dataset.add); saveLab(); render(); return;
       }
+      if (t.dataset.scbest) { openSpecialBest(t.dataset.scbest); return; }
       if (t.dataset.up !== undefined || t.dataset.down !== undefined) {
         const i = +(t.dataset.up ?? t.dataset.down), j = t.dataset.up !== undefined ? i - 1 : i + 1;
         moveStep(i, j); return;
@@ -485,13 +492,13 @@
       notes.push(`${plants} ${c.container === 'tent' ? 'grow tent' : 'pot'} harvest${plants === 1 ? '' : 's'} (${y} buds each).` + (c.container === 'tent' ? '' : ' Each pot also needs soil and water.'));
     } else if (p.type === 'meth') {
       const b = Math.ceil(U / C.meth.batch);
-      add('pseudo', 'shirley', 'Pseudo (price varies by quality)', b, C.meth.pseudo, '💊');
+      add('pseudo', 'shirley', pseudoGrade()[0], b, pseudoGrade()[1], '💊');
       add('acid', 'oscar', 'Acid', b, C.meth.acid, '🧪'); add('phos', 'oscar', 'Phosphorus', b, C.meth.phos, '🔴');
       notes.push(`${b} cook batch${b === 1 ? '' : 'es'} (10 crystals each).`);
     } else if (p.type === 'shrooms') {
       const beds = Math.ceil(U / C.shrooms.perBed);
       add('spore', 'phil', 'Spore Syringe', beds, 120, '💉'); add('grain', 'phil', 'Grain Bag', beds, 20, '🌾'); add('substrate', 'phil', 'Mushroom Substrate', beds, 60, '🟫');
-      notes.push(`${beds} mushroom bed${beds === 1 ? '' : 's'} (~16 shrooms each). Keep the room under 59°F.`);
+      notes.push(`${beds} mushroom bed${beds === 1 ? '' : 's'} (16 shrooms each). Keep the room under 59°F.`);
     } else {
       const b = Math.ceil(U / C.cocaine.batch), leaves = b * C.cocaine.leavesPerBatch, y = C.cocaine.containers[c.container === 'tent' ? 'tent' : 'pot'], plants = Math.ceil(leaves / y);
       add('coca', 'salvador', 'Coca seeds', plants, C.cocaine.seed, '🌿'); add('gasoline', 'gas', 'Gasoline', b, G.INGREDIENTS.gasoline.price, '⛽');
@@ -640,6 +647,8 @@
 
   /* ---------------- Startup cost planner ---------------- */
   const EQ = PR.equip;
+  const pseudoGrade = () => PR.calc.meth.pseudoGrades[S.prod.pseudo] || PR.calc.meth.pseudoGrades.std;
+  const pseudoSelect = (attr) => `<label class="field"><span>Pseudo</span><select ${attr}>${Object.entries(PR.calc.meth.pseudoGrades).map(([k, [n, pr]]) => `<option value="${k}" ${k === (S.prod.pseudo || 'std') ? 'selected' : ''}>${esc(n)} (${money(pr)})</option>`).join('')}</select></label>`;
   const equipOptions = (sel) => Object.entries(PR.equipCats).map(([c, cn]) => `<optgroup label="${esc(cn)}">${Object.entries(EQ).filter(([, e]) => e.cat === c).map(([k, e]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(e.name)} (${money(e.price)})</option>`).join('')}</optgroup>`).join('');
   const firstNum = (t) => { const m = String(t || '').match(/\d+/); return m ? +m[0] : 0; };
   const nums = (t) => (String(t || '').match(/\d+/g) || []).map(Number);
@@ -711,7 +720,7 @@
       if (batches) sup.push({ id: 'sup_gas', name: 'Gasoline', qty: batches, price: C.cocaine.gas, shop: 'supplies' });
     } else if (drug === 'meth') {
       const b = q('chem'); units = b * C.meth.batch;
-      if (b) sup.push({ id: 'sup_pseudo', name: 'Pseudo (~price)', qty: b, price: C.meth.pseudo, shop: 'supplies' }, { id: 'sup_acid', name: 'Acid', qty: b, price: C.meth.acid, shop: 'supplies' }, { id: 'sup_phos', name: 'Phosphorus', qty: b, price: C.meth.phos, shop: 'supplies' });
+      if (b) sup.push({ id: 'sup_pseudo', name: pseudoGrade()[0], qty: b, price: pseudoGrade()[1], shop: 'supplies' }, { id: 'sup_acid', name: 'Acid', qty: b, price: C.meth.acid, shop: 'supplies' }, { id: 'sup_phos', name: 'Phosphorus', qty: b, price: C.meth.phos, shop: 'supplies' });
     } else {
       const b = q('mbed'); units = b * C.shrooms.perBed;
       if (b) sup.push({ id: 'sup_spore', name: 'Spore Syringe', qty: b, price: 120, shop: 'supplies' }, { id: 'sup_grain', name: 'Grain Bag', qty: b, price: 20, shop: 'supplies' }, { id: 'sup_sub', name: 'Mushroom Substrate', qty: b, price: 60, shop: 'supplies' });
@@ -756,6 +765,7 @@
           </div>
           <div class="cost-pay">
             <div class="section-title" style="margin:0 0 6px">⏱️ Payback</div>
+            ${plan.drug === 'meth' ? pseudoSelect('data-setup-pseudo') : ''}
             <label class="field"><span>Selling as</span><select data-setup-recipe>${c.recs.map(r => `<option value="${esc(r.id)}" ${r.id === c.rec.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
             <label class="field"><span>Runs per in-game day (your guess)</span><input type="text" inputmode="decimal" data-setup-runs value="${c.runs}"></label>
             <div class="pay-stats">
@@ -802,6 +812,57 @@
         <div class="muted" style="font-size:12px;margin-top:6px">A locker for each worker (and trash cans for cleaners) is added for you.</div>
         ${renderCost(plan, 'Startup cost for this plan')}
       </section>`;
+  }
+
+  /* ---------------- Special customers ---------------- */
+  const SC = window.SPECIAL_CUSTOMERS;
+  const scMatches = (g, effects) => effects.filter(e => g.bonus.includes(e)).length;
+  const scPay = (g, effects, price) => Math.round(price * SC.quality.standard * (1 + SC.bonus * scMatches(g, effects)));
+  const scGroupsFor = (productId) => SC ? SC.groups.filter(g => g.buys.includes(G.PRODUCTS[productId].type)) : [];
+  const scDaily = () => S.rank === null ? null : Math.min(120, 20 + 10 * Math.floor(S.rank / 5));
+  function renderSpecialPanel(productId, r) {
+    const groups = scGroupsFor(productId); if (!groups.length) return '';
+    const daily = scDaily();
+    return `<section class="panel panel-pad sc-panel">
+      <div class="section-title"><span>🎪 Special customers</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">what they'd pay for this mix (Standard quality)</span></div>
+      <div class="sc-grid">${groups.map(g => {
+        const m = scMatches(g, r.effects), pay = scPay(g, r.effects, r.price);
+        return `<div class="sc-card">
+          <div class="sc-top"><b>${g.icon} ${esc(g.name)}</b><span class="sc-pay">${money(pay)}<small>/unit</small></span></div>
+          <div class="sc-effs">${g.bonus.map(e => `<span class="sc-eff ${r.effects.includes(e) ? 'on' : ''}">${r.effects.includes(e) ? '✓ ' : ''}${esc(G.EFFECTS[e].name)}</span>`).join('')}</div>
+          <div class="muted" style="font-size:12.5px">${m}/5 bonus effects · ${m ? `+${m * 40}%` : 'no bonus'} · profit ${money(pay - r.cost)}/unit</div>
+          <button class="btn sm" data-scbest="${g.id}">🏆 Best for ${esc(g.name)}</button>
+        </div>`; }).join('')}</div>
+      <div class="muted" style="font-size:12px;margin-top:8px">${daily ? `At your rank they buy about ${daily} units a day for ${SC.stayDays} days.` : 'Set ⭐ My rank to see how much they buy per day.'} More in Guide → Special customers.</div>
+    </section>`;
+  }
+  function openSpecialBest(gid) {
+    const g = SC.groups.find(x => x.id === gid); if (!g) return;
+    const prods = g.buys.flatMap(d => DRUG_PRODUCTS[d]);
+    const priceFn = (eff, price) => price * (1 + SC.bonus * eff.filter(e => g.bonus.includes(e)).length);
+    modal(`<h2>${g.icon} Best for the ${esc(g.name)}</h2><div class="muted" style="font-size:13px;margin-bottom:10px">Buys ${g.buys.map(d => esc(PR.chains[d].name)).join(' and ')} · bonus effects ${g.bonus.map(e => esc(G.EFFECTS[e].name)).join(', ')}</div><div id="scBody"><div class="muted">Working it out…</div></div><div class="actions"><button class="btn primary" data-close>Close</button></div>`, (m, close) => {
+      m.querySelector('.sheet').classList.add('wide');
+      setTimeout(() => {
+        const allowed = allowedIngs(S.best.onlyUnlocked);
+        const rows = [];
+        for (const p of prods) {
+          if (S.rank !== null && S.best.onlyUnlocked && !unlocked(G.PRODUCTS[p].rank)) continue;
+          const b = E.bestProfit(p, { maxSteps: 8, allowed, width: 300, priceFn });
+          rows.push({ name: `🏆 Best ${G.PRODUCTS[p].name} for them`, product: p, ings: b.ingredients, effects: b.effects, price: b.price, cost: b.cost, computed: true });
+        }
+        LIB.map(x => ['📒 ', x]).concat(S.recipes.map(x => ['💾 ', x])).filter(([, x]) => prods.includes(x.product)).forEach(([tag, x]) => { const r = E.mix(x.product, x.ings); rows.push({ name: tag + x.name, product: x.product, ings: x.ings, effects: r.effects, price: r.price, cost: r.cost }); });
+        rows.forEach(x => { x.pay = scPay(g, x.effects, x.price); x.profit = x.pay - x.cost; x.m = scMatches(g, x.effects); });
+        const best = rows.filter(x => x.computed).sort((a, b) => b.profit - a.profit);
+        const known = rows.filter(x => !x.computed).sort((a, b) => b.profit - a.profit).slice(0, 5);
+        const card = (x, i) => `<div class="sc-row"><div class="sc-row-top"><b>${esc(x.name)}</b><span><span class="money">${money(x.pay)}</span>/unit · profit ${money(x.profit)} · ${x.m}/5</span></div>
+          ${chain(x.product, x.ings)}<div style="margin-top:6px"><button class="btn sm primary" data-scopen="${x.product}|${x.ings.join(',')}">Open in Lab</button></div></div>`;
+        const daily = scDaily();
+        m.querySelector('#scBody').innerHTML = `<div class="section-title">Best mixes I could find${S.rank !== null && S.best.onlyUnlocked ? ' (only what you\'ve unlocked)' : ''}</div>${best.map(card).join('')}
+          <div class="section-title" style="margin-top:12px">Top from Best Mixes and My Recipes</div>${known.length ? known.map(card).join('') : '<div class="muted">None yet.</div>'}
+          <p class="muted" style="font-size:12px;margin-top:8px">Pay = market value × (1 + 40% per bonus effect) at Standard quality. Heavenly quality pays 1.5× that.${daily ? ` At your rank: about ${daily} a day, so up to ~${money(best[0] ? best[0].profit * daily * SC.stayDays : 0)} profit over a ${SC.stayDays}-day visit with the top mix.` : ''}</p>`;
+        m.querySelector('#scBody').addEventListener('click', (e) => { const t = e.target.closest('[data-scopen]'); if (!t) return; const [p, i] = t.dataset.scopen.split('|'); close(); S.lab = { product: p, ings: i ? i.split(',') : [] }; S.prevEffects = []; saveLab(); location.hash = '#/lab'; render(); window.scrollTo({ top: 0 }); });
+      }, 30);
+    });
   }
 
   /* ---------------- Mix cards ---------------- */
@@ -1359,7 +1420,7 @@
       out.rows.push(['Plants', `${plants} (${y} buds each)`], ['Seeds', `${plants} × ${money(seed)} = ${money(plants * seed)}`]);
       if (P.container !== 'tent') out.rows.push(['Also', 'Soil and water per pot' + (P.container === 'pgr' ? ', 1 PGR per plant' : '')]);
       out.workers.push(['botanist', Math.ceil(plants / C.weed.perBotanist)]);
-      out.time = `One grow cycle ≈ 6 in-game hours${P.container === 'pgr' ? ' (add Speed Grow + Fertilizer to halve it and keep quality)' : ''}`;
+      out.time = `One grow cycle ≈ 6¼ in-game hours in a pot (6¾ in a tent)${P.container === 'pgr' ? ' (add Speed Grow + Fertilizer to halve it and keep quality)' : ''}`;
     } else if (P.drug === 'cocaine') {
       const y = C.cocaine.containers[P.container]; const batches = Math.ceil(U / C.cocaine.batch); const leaves = batches * C.cocaine.leavesPerBatch;
       const plants = Math.ceil(leaves / y); const seeds = plants * C.cocaine.seed; const gas = batches * C.cocaine.gas;
@@ -1367,19 +1428,19 @@
       out.rows.push(['Batches', `${batches} (20 leaves + 1 gas → 10)`], ['Coca plants', `${plants} (${y} leaves each, ${leaves} leaves)`],
         ['Seeds', `${plants} × $80 = ${money(seeds)}`], ['Gasoline', `${batches} × $5 = ${money(gas)}`], ['Stations', `Cauldron runs: ${batches} · Lab Oven runs: ${batches}`]);
       out.workers.push(['botanist', Math.ceil(plants / C.cocaine.perBotanist)], ['chemist', 1]);
-      out.time = 'Coca is the slowest crop. Then ~6 h cauldron + ~6 h oven per batch';
+      out.time = 'Coca grows ≈ 24 in-game hours in a pot (27 in a tent), then 6 h cauldron + 6 h oven per batch';
     } else if (P.drug === 'meth') {
-      const b = Math.ceil(U / C.meth.batch); const per = C.meth.pseudo + C.meth.acid + C.meth.phos;
+      const b = Math.ceil(U / C.meth.batch); const [pn, pp] = pseudoGrade(); const per = pp + C.meth.acid + C.meth.phos;
       const st = Math.min(b, 4), ov = Math.min(b, 3);
       out.supplies = b * per;
-      out.rows.push(['Batches', `${b} (10 crystals each)`], ['Supplies', `${b} × (Pseudo ~$70 + Acid $40 + Phos $40) = ${money(b * per)}`],
+      out.rows.push(['Batches', `${b} (10 crystals each)`], ['Supplies', `${b} × (${pn} ${money(pp)} + Acid $40 + Phos $40) = ${money(b * per)}`],
         ['Suggested', `${st} Chemistry Station${st > 1 ? 's' : ''} + ${ov} Lab Oven${ov > 1 ? 's' : ''}`]);
       out.workers.push(['chemist', Math.ceil((st + ov) / PR.calc.perChemist)]);
       out.time = `≈ ${Math.ceil(b / st) * 8 + 6} in-game hours with that setup (8 h cook, 6 h bake)`;
     } else {
       const beds = Math.ceil(U / C.shrooms.perBed);
       out.supplies = beds * C.shrooms.kit;
-      out.rows.push(['Beds', `${beds} (~16 shrooms each)`], ['Supplies', `${beds} × (Syringe $120 + Substrate $60 + Grain $20) = ${money(beds * C.shrooms.kit)}`],
+      out.rows.push(['Beds', `${beds} (16 shrooms each, 24 with PGR)`], ['Supplies', `${beds} × (Syringe $120 + Substrate $60 + Grain $20) = ${money(beds * C.shrooms.kit)}`],
         ['Needs', '1 Spawn Station, an AC Unit set to cool, Spray Bottle']);
       out.workers.push(['botanist', Math.max(1, Math.ceil((beds + 1) / 8))]);
       out.time = 'Room must stay under 59°F the whole time';
@@ -1531,6 +1592,7 @@
         <option value="tent" ${P.container === 'tent' ? 'selected' : ''}>Grow Tent</option>
         <option value="pot" ${P.container === 'pot' ? 'selected' : ''}>Pot + light</option>
         <option value="pgr" ${P.container === 'pgr' ? 'selected' : ''}>Pot + light + PGR</option></select></label>` : '';
+    const pseudoSel = P.drug === 'meth' ? pseudoSelect('data-p="pseudo"') : '';
     const strainSel = P.drug === 'weed' ? `<label class="field"><span>Strain</span><select data-p="strain">${DRUG_PRODUCTS.weed.map(id => `<option value="${id}" ${P.strain === id ? 'selected' : ''}>${esc(G.PRODUCTS[id].name)}</option>`).join('')}</select></label>` : '';
     const recSel = `<label class="field"><span>Mix recipe</span><select data-p="recipe">${r.recipes.map(x => `<option value="${x.id}" ${x.id === r.rec.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
     const workersOut = Object.entries(r.merged).map(([k, n]) => `<span class="chip on" style="--c:#5ba8ff;cursor:default">${W[k].icon} ${n} ${esc(W[k].name)}${n > 1 ? 's' : ''}</span>`).join('');
@@ -1547,7 +1609,7 @@
           <div class="section-title">🧮 Production calculator</div>
           <div class="calc-in">
             <label class="field"><span>How many ${esc(ch.unit)}s?</span><input type="text" inputmode="numeric" data-p="units" value="${r.U}"></label>
-            ${strainSel}${containerSel}${recSel}
+            ${strainSel}${pseudoSel}${containerSel}${recSel}
           </div>
           <table class="conv calc-out">${r.rows.map(([a, b]) => `<tr><td class="muted">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
           <div class="section-title" style="margin-top:12px">Workers for this</div>
@@ -1661,6 +1723,7 @@
         render(); return;
       }
       if (d.cash !== undefined) { const n = t.value.replace(/[^0-9]/g, ''); S.setup.cash = n === '' ? '' : +n; store.set('setup', S.setup); render(); return; }
+      if (d.setupPseudo !== undefined) { S.prod.pseudo = t.value; store.set('prod', S.prod); render(); return; }
       if (d.setupRecipe !== undefined) { S.setup.recipe = t.value; store.set('setup', S.setup); render(); return; }
       if (d.setupRuns !== undefined) { const n = parseFloat(t.value.replace(',', '.')); S.setup.runs[S.prod.drug] = n > 0 ? Math.min(24, n) : PR.runsPerDay[S.prod.drug]; store.set('setup', S.setup); render(); return; }
       if (d.sck) { const [key, id] = d.sck.split('|'); (S.setupChecks[key] = S.setupChecks[key] || {})[id] = t.checked; store.set('setupChecks', S.setupChecks); S.setupOpen = key; render(); return; }
@@ -1737,7 +1800,7 @@
         <div class="muted" style="font-size:13.5px">${!ownedBiz.length
           ? 'Tick a business you own to start. Cheapest start: the <b style="color:var(--text)">Laundromat</b> ($4,000) cleans $2,000 a day.'
           : next ? `Buying the <b style="color:var(--text)">${esc(next.b.name)}</b> (${money(next.b.price)}) would cut this to <b style="color:var(--money)">${next.p.days} day${next.p.days === 1 ? '' : 's'}</b>.`
-          : 'You own every business: $20,000 a day, the max.'}</div>
+          : `You own every business: ${money(plan.per)} a day, the max.`}</div>
       </section>`;
 
     const props = RE.properties.map(p => `
@@ -1758,12 +1821,26 @@
         <div class="card-foot">${ownBtn(b.id)}</div>
       </article>`).join('');
 
-    return `<div class="page-head"><div><h1>Real Estate</h1><p>Every property and business, and how fast you can clean your cash.</p></div>
+    const ownedV = RE.vehicles.concat(RE.skateboards).filter(x => owns(x.id));
+    const cars = RE.vehicles.map(c => `
+      <article class="card re-card veh ${owns(c.id) ? 'owned' : ''}">
+        <div class="card-top"><div><div class="card-title">${c.icon} ${esc(c.name)}</div><div class="card-sub">Hyland Auto · bank money</div></div>
+          <div class="card-price"><b>${money(c.price)}</b></div></div>
+        <div class="re-stats">${stat('Trunk', c.cargo ? c.cargo + ' slots' : '?')}${stat('Top speed', c.top ? c.top + ' km/h' : '?')}</div>
+        <p class="card-note">${esc(c.note)}</p>
+        <div class="card-foot">${ownBtn(c.id)}</div>
+      </article>`).join('');
+    const boards = `<div class="veh-boards">${RE.skateboards.map(b => `<label class="veh-board ${owns(b.id) ? 'on' : ''}"><input type="checkbox" data-own="${b.id}" ${owns(b.id) ? 'checked' : ''}><span>🛹 ${esc(b.name)}${b.note ? `<small>${esc(b.note)}</small>` : ''}</span><b>${money(b.price)}</b></label>`).join('')}</div>`;
+    return `<div class="page-head"><div><h1>Real Estate</h1><p>Every property, business and vehicle, and how fast you can clean your cash.</p></div>
         <div class="chips"><span class="chip on" style="--c:#5fd3b0;cursor:default">🏠 ${ownProps.length}/${RE.properties.length} properties</span><span class="chip on" style="--c:#46d16a;cursor:default">💵 ${money(plan.per)}/day laundering</span></div></div>
       ${calc}
       <div class="ver-note" style="margin-top:16px">🏢 ${esc(RE.ray)} ${signedIn() ? 'Your ✅ list syncs to your other devices.' : 'Join the crew with a passcode to keep your ✅ list on all your devices.'}</div>
       <h2 class="re-h">🏠 Properties</h2><div class="cards">${props}</div>
       <h2 class="re-h">💵 Businesses (money laundering)</h2><div class="cards">${biz}</div>
+      <h2 class="re-h">🚗 Vehicles</h2>
+      <p class="muted" style="margin:-4px 0 10px;font-size:13px">Cars are sold at Hyland Auto (south Northtown, 6 AM–6 PM) and paid from your bank balance, so launder first. Skateboards are at the Shred Shack in Northtown.${ownedV.length ? ` You own ${ownedV.length}.` : ''}</p>
+      <div class="cards">${cars}</div>
+      <div class="section-title" style="margin-top:14px">🛹 Skateboards (Shred Shack)</div>${boards}
       <section class="g-section" style="margin-top:18px"><h2>🧼 How laundering works</h2><ul>${RE.laundering.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
   }
   bind.estate = (v) => {

@@ -54,7 +54,7 @@ window.ENGINE = (() => {
   const keyOf = (effects) => effects.slice().sort().join('|');
 
   /* Beam search for the most profitable recipe.
-     opts: { maxSteps, allowed: [ingIds], width, avoidBad } */
+     opts: { maxSteps, allowed: [ingIds], width, avoidBad, priceFn(effects, marketPrice) → price to optimise for } */
   function bestProfit(productId, opts = {}) {
     const allowed = opts.allowed || Object.keys(G.INGREDIENTS);
     const maxSteps = opts.maxSteps || 8;
@@ -62,6 +62,7 @@ window.ENGINE = (() => {
     const p = G.PRODUCTS[productId];
     let frontier = [{ effects: p.effect ? [p.effect] : [], ings: [], cost: 0 }];
     let best = mix(productId, []);
+    let bestVal = opts.priceFn ? opts.priceFn(best.effects, best.price) - best.cost : best.profit;
     const seen = new Map();
     for (let d = 0; d < maxSteps; d++) {
       const next = [];
@@ -74,11 +75,12 @@ window.ENGINE = (() => {
           seen.set(k, cost);
           const node = { effects: r.effects, ings: s.ings.concat(id), cost };
           const v = value(productId, r.effects);
-          node.profit = v.price - cost;
-          node.score = node.profit + v.price * 0.02 * r.effects.length;
+          const price = opts.priceFn ? opts.priceFn(r.effects, v.price) : v.price;
+          node.profit = price - cost;
+          node.score = node.profit + price * 0.02 * r.effects.length;
           next.push(node);
           if (opts.avoidBad && r.effects.some(e => G.EFFECTS[e].bad)) continue;
-          if (node.profit > best.profit || (node.profit === best.profit && node.ings.length < best.ingredients.length)) best = mix(productId, node.ings);
+          if (node.profit > bestVal || (node.profit === bestVal && node.ings.length < best.ingredients.length)) { best = mix(productId, node.ings); bestVal = node.profit; }
         }
       }
       next.sort((a, b) => b.score - a.score);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12 — v1.9.0 special customers, vehicles, data check
+
+- 🎪 Special customers (v0.4.7): Mix Lab panel showing what each group that buys your product would pay per unit (market value × 1 + 40% per bonus effect, Standard quality), which bonus effects you hit, and profit. 🏆 Best for this group searches every product they buy for the top-paying mix (using a new price function in the engine's beam search) and ranks Best Mixes and My Recipes for them. New Guide section with each group's leader, location, drugs, bonus effects and how visits and payment work. Daily buy amount by rank shown when your rank is set.
+- 🚗 Vehicles in the Property tab: Shitbox $5,000, Veeper $9,000, Bruiser $12,000, Dinkler $15,000, Hounddog $25,000, Hotbox $30,000, Cheetah $40,000 (trunk and top speed where known), plus the 6 Shred Shack skateboards. "I own this" ticks sync like properties.
+- Data check: coca yields 12 leaves per plant in a pot (18 with PGR), not 9, so coke plants, costs and layouts update. Pseudo now has three grades (Low $60, Standard $80, High $110) picked in the production calculator and cost planner. Confirmed and un-hedged: weed ~6¼ h in a pot (6¾ in a tent), 16 shrooms per bed (24 PGR, ~12 h), coca ~24 h in a pot, 8 h cook, 6 h bake, 6 h cauldron.
+- Payback runs-per-day defaults now follow those times (weed 3, meth 2.5, shrooms 1.5, coke 0.8).
+- Fixed: the laundering calculator's "you own every business" line said $20,000 a day; it now shows the real total.
+- Worker 1.9.0 accepts vehicles in the owned list. Needs `npx wrangler deploy`.
+
 ## 2026-12 — v1.8.2 worker limits
 
 - Worker limits checked against the official patch notes: Storage Unit 1 → 3 (v0.3.6), Docks Warehouse 10 → 12 (v0.4.4), Hyland Manor 12 (v0.4.0f8). Motel 0, Sweatshop 1, Bungalow 5 and Barn 10 are unchanged.

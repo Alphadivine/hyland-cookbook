@@ -13,6 +13,8 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Reorder steps**: drag or use ▲▼ in the Mix Lab's step list to change the mixing order.
 - **Cook this**: a shopping list for any recipe (mix ingredients plus base supplies, grouped by shop) with cost and profit, which you tick off as you buy.
 - **Compare**: up to 3 recipes side by side (price, cost, profit, mixes, effects).
+- **Special customers**: what the Hippies, Party Bus, Businessmen and Bikers pay for your mix, and the best mix for each group.
+- **Vehicles**: every car and skateboard with prices, trunk space and an "I own this" tick.
 - **Patch notice**: a banner when Schedule I releases an update newer than the app's game data.
 - **My rank**: set your rank to dim locked ingredients and products, and keep the tools to what you can buy.
 - **Best Mixes**: 35 tested recipes from first mix to endgame, filterable by product, stage and what you can make.
@@ -51,4 +53,4 @@ Each ingredient first converts effects already in the mix (checked against the m
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 21, 2026 (v1.8.2)_
+_Last updated: December 21, 2026 (v1.9.0)_

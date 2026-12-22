@@ -144,3 +144,46 @@ window.GUIDE = [
     ],
   },
 ];
+
+/* Special customer groups (v0.4.7 Special Customers update). */
+window.SPECIAL_CUSTOMERS = {
+  bonus: 0.4,        // each matching bonus effect adds 40% of the quality-adjusted payment
+  quality: { trash: 0.5, standard: 1, heavenly: 1.5 },
+  stayDays: 3,
+  groups: [
+    { id: 'hippies', name: 'Hippies', icon: '🌼', leader: 'Krystal Bird', where: 'Suburbia Park', buys: ['weed', 'shrooms'],
+      bonus: ['bright-eyed', 'calming', 'calorie-dense', 'foggy', 'zombifying'], sells: 'Tie-dye shirts',
+      note: 'If a group is announced in your first ten in-game days, it will be the Hippies.' },
+    { id: 'partybus', name: 'Party Bus', icon: '🚌', leader: 'Chad Chaddington', where: 'West of the exploded RV', buys: ['cocaine', 'shrooms'],
+      bonus: ['electrifying', 'gingeritis', 'glowing', 'slippery', 'smelly'], sells: 'Hats and shades' },
+    { id: 'businessmen', name: 'Businessmen', icon: '💼', leader: 'Johnny Smith', where: 'By the tall tower in the city center', buys: ['cocaine', 'meth'],
+      bonus: ['anti-gravity', 'balding', 'energizing', 'focused', 'thought-provoking'], sells: 'Ties and glasses' },
+    { id: 'bikers', name: 'Bikers', icon: '🏍️', leader: 'Diesel Rodd', where: 'Westville, south of Top Tattoo', buys: ['weed', 'meth'],
+      bonus: ['disorienting', 'long-faced', 'paranoia', 'schizophrenic', 'spicy'], sells: 'Leather jacket and helmets' },
+  ],
+  how: [
+    'Four travelling groups visit Hyland Point and buy in bulk. You get a message about 3 in-game days before one arrives, saying which group and what they buy.',
+    'Visits count down when you sleep. Gaps between visits vary (often about a week of in-game days, sometimes longer).',
+    'They stay about 3 days. Sell packaged product to the group leader at their camp. They refuse drug types they don\'t buy.',
+    'Payment starts from the product\'s market value (your price setting doesn\'t matter), adjusted for quality (Trash 0.5× to Heavenly 1.5×), then +40% for each of their bonus effects the product has.',
+    'Bonus effects aren\'t required, but a product with all 5 at Heavenly quality pays 4.5× its value.',
+    'How much they buy per day goes up with your rank: roughly 20 units a day at Street Rat, rising about 10 per rank up to 120.',
+  ],
+};
+
+(() => {
+  const SC = window.SPECIAL_CUSTOMERS, EF = (window.GAME || {}).EFFECTS || {};
+  const drug = { weed: 'Weed', shrooms: 'Shrooms', meth: 'Meth', cocaine: 'Cocaine' };
+  const idx = window.GUIDE.findIndex(s => s.id === 'property');
+  window.GUIDE.splice(idx < 0 ? window.GUIDE.length : idx, 0, {
+    id: 'special', title: 'Special customers', icon: '🎪',
+    blocks: [{ h: 'How they work', list: SC.how }].concat(SC.groups.map(g => ({
+      h: `${g.icon} ${g.name}`,
+      list: [
+        `Buys: ${g.buys.map(d => drug[d]).join(' and ')}. Sell to ${g.leader}, ${g.where}.`,
+        `Bonus effects (+40% each): ${g.bonus.map(e => (EF[e] || {}).name || e).join(', ')}.`,
+        `Sells: ${g.sells}.`,
+      ].concat(g.note ? [g.note] : []),
+    }))).concat([{ h: 'In this app', list: ['The Mix Lab shows what each group would pay for your current mix, and 🏆 Best for this group finds the top mix for them.'] }]),
+  });
+})();

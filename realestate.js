@@ -47,6 +47,24 @@ window.REALESTATE = {
     { id: 'hylandmedical', name: 'Hyland Medical', icon: '🏥', price: 80000, launder: 18000,
       desc: 'Added in v0.4.7, in Uptown. The biggest capacity but the worst value per dollar, so buy it last.' },
   ],
+  // Vehicles: Hyland Auto (south Northtown, 6 AM–6 PM) takes bank money, not cash. Skateboards: Shred Shack (Northtown, 6 AM–6 PM).
+  vehicles: [
+    { id: 'car_shitbox',  name: 'Shitbox',  icon: '🚗', price: 5000,  cargo: 5,    top: 53, note: 'Cheapest car. Slow, small trunk.' },
+    { id: 'car_veeper',   name: 'Veeper',   icon: '🚐', price: 9000,  cargo: 16,   top: 86, note: 'Biggest trunk and still quick. Most guides rate it the best all-round car.' },
+    { id: 'car_bruiser',  name: 'Bruiser',  icon: '🛻', price: 12000, cargo: 5,    top: 68, note: 'Quick off the line, small trunk.' },
+    { id: 'car_dinkler',  name: 'Dinkler',  icon: '🚙', price: 15000, cargo: 8,    top: 77, note: 'Middle of the road on speed and space.' },
+    { id: 'car_hounddog', name: 'Hounddog', icon: '🏎️', price: 25000, cargo: 5,    top: 84, note: 'Fast, small trunk.' },
+    { id: 'car_hotbox',   name: 'Hotbox',   icon: '🚌', price: 30000, cargo: null, top: null, note: 'Added in the Cartel update (v0.4.0). Comes in green.' },
+    { id: 'car_cheetah',  name: 'Cheetah',  icon: '🏁', price: 40000, cargo: 4,    top: 93, note: 'Fastest car and best handling, smallest trunk.' },
+  ],
+  skateboards: [
+    { id: 'sk_cheap',  name: 'Cheap Skateboard',       price: 75 },
+    { id: 'sk_basic',  name: 'Skateboard',             price: 250 },
+    { id: 'sk_light',  name: 'Lightweight Skateboard', price: 500 },
+    { id: 'sk_cruise', name: 'Cruiser',                price: 500 },
+    { id: 'sk_gold',   name: 'Golden Skateboard',      price: 1500, note: 'Fastest on pavement.' },
+    { id: 'sk_off',    name: 'Offroad Skateboard',     price: 1500, note: 'Handles grass and dirt.' },
+  ],
   laundering: [
     'Businesses don\'t make money on their own. They turn cash into bank money so you can buy properties, vehicles and anything else that needs card.',
     'Inside each business there\'s a laundering spot. Drop cash in and it clears into your bank account over about 24 in-game hours, up to that business\'s daily limit.',
