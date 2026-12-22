@@ -1,8 +1,12 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.2.0';
   const WHATS_NEW = [
+    { v: '2.2.0', date: 'December 2026', items: [
+      '📷 Photos of every property, business and car on their Property tab cards, in the map when you tap a property or business pin, and next to each Production layout.',
+      'Photos come from the Schedule 1 Wiki (Fandom) under CC BY-SA. Tap the 📷 name on a photo to see who took it.',
+    ] },
     { v: '2.1.0', date: 'December 2026', items: [
       'On phones, Reference and Property moved under a new ⋯ More tab, and you can swipe left or right to change tabs.',
       'Mix Lab: the floating result bar no longer covers the result card, Special customers or Step by step. Tap a section title to fold it away, and sort the ingredient tiles by price boost, cost or what you\'ve unlocked.',
@@ -212,6 +216,35 @@
     if (SUP_ART[id]) return art(SUP_ART[id], size, fb);
     return fb;
   }
+
+  // Photos of properties, businesses and cars: Schedule 1 Wiki (Fandom), CC BY-SA. [uploader, file page]
+  const PHOTOS = {
+    barn: ["Evaneliasyoung", "https://schedule-1.fandom.com/wiki/File:Barn.png"],
+    bungalow: ["Tchabyka", "https://schedule-1.fandom.com/wiki/File:Bungalow.jpg"],
+    car_bruiser: ["Lunariquee", "https://schedule-1.fandom.com/wiki/File:The_Bruiser.png"],
+    car_cheetah: ["Lunariquee", "https://schedule-1.fandom.com/wiki/File:The_Cheetah.png"],
+    car_dinkler: ["Lunariquee", "https://schedule-1.fandom.com/wiki/File:The_Dinkler.png"],
+    car_hotbox: ["Zer0177", "https://schedule-1.fandom.com/wiki/File:Hotbox.png"],
+    car_hounddog: ["Lunariquee", "https://schedule-1.fandom.com/wiki/File:The_Hounddog.png"],
+    car_shitbox: ["Lunariquee", "https://schedule-1.fandom.com/wiki/File:The_Shitbox.png"],
+    car_veeper: ["Lunariquee", "https://schedule-1.fandom.com/wiki/File:The_Veeper.png"],
+    carwash: ["Evaneliasyoung", "https://schedule-1.fandom.com/wiki/File:Car_Wash.png"],
+    hylandmedical: ["Koteczek227", "https://schedule-1.fandom.com/wiki/File:20260919211256_1.jpg"],
+    laundromat: ["Evaneliasyoung", "https://schedule-1.fandom.com/wiki/File:Laundromat.png"],
+    manor: ["Dragoxer", "https://schedule-1.fandom.com/wiki/File:Manor.png"],
+    motel: ["PolarBearLRG", "https://schedule-1.fandom.com/wiki/File:Motel_exterior.jpg"],
+    postoffice: ["Evaneliasyoung", "https://schedule-1.fandom.com/wiki/File:Post_Office.png"],
+    storage: ["Hexawod", "https://schedule-1.fandom.com/wiki/File:StorageUnitNorthtown.png"],
+    sweatshop: ["PolarBearLRG", "https://schedule-1.fandom.com/wiki/File:Sweatshop_exterior.jpg"],
+    tacoticklers: ["Evaneliasyoung", "https://schedule-1.fandom.com/wiki/File:Taco_Ticklers.png"],
+    warehouse: ["Evaneliasyoung", "https://schedule-1.fandom.com/wiki/File:Warehouse.png"],
+  };
+  const photoSrc = (id) => `img/${id.startsWith('car_') ? id : 'pl-' + id}.jpg`;
+  function photo(id, cls = 're-photo', credit = true) {
+    const c = PHOTOS[id]; if (!c) return '';
+    return `<figure class="${cls}"><img src="${photoSrc(id)}" alt="" loading="lazy" onerror="this.closest('figure').remove()">${credit ? `<a class="ph-credit" href="${c[1]}" target="_blank" rel="noopener" title="Photo by ${esc(c[0])} on the Schedule 1 Wiki (CC BY-SA)">📷 ${esc(c[0])}</a>` : ''}</figure>`;
+  }
+  const PLACE_PHOTO = { 'Motel': 'motel', 'Sweatshop': 'sweatshop', 'Storage Unit': 'storage', 'Bungalow': 'bungalow', 'The Barn': 'barn', 'Docks Warehouse': 'warehouse', 'Hyland Manor': 'manor', 'Car Wash': 'carwash', 'Taco Ticklers': 'tacoticklers', 'Hyland Medical': 'hylandmedical', 'Laundromat': 'laundromat', 'Post Office': 'postoffice' };
 
   async function copy(text, msg = 'Copied') {
     try { await navigator.clipboard.writeText(text); toast(msg); }
@@ -1673,7 +1706,7 @@
       <p class="muted" style="margin:-4px 0 10px;font-size:13px">Each property has a layout for each drug. Switch the drug at the top to see its layouts.</p>
       <div class="lo-tabs">${tabs}</div>
       <section class="panel panel-pad layout">
-        <div class="card-top"><div><div class="card-title">${esc(base.name)} <span class="lo-badge ${L.source}">${badge}</span></div>
+        <div class="card-top">${photo(base.prop, 'lo-photo', false)}<div style="flex:1;min-width:0"><div class="card-title">${esc(base.name)} <span class="lo-badge ${L.source}">${badge}</span></div>
           <div class="card-sub">${esc(base.sub)} · ${esc(base.focus)}</div></div>
           <div class="card-price"><b>${money(wages)}</b><span>wages per day</span></div></div>
         ${edit ? `<label class="field" style="margin-top:8px"><span>Notes</span><textarea data-lnote maxlength="300" style="min-height:60px">${esc(L.note)}</textarea></label>`
@@ -1938,6 +1971,7 @@
 
     const props = RE.properties.map(p => `
       <article class="card re-card ${owns(p.id) ? 'owned' : ''}">
+        ${photo(p.id)}
         <div class="card-top"><div><div class="card-title">${p.icon} ${esc(p.name)}</div><div class="card-sub">${esc(p.where)}</div></div>
           <div class="card-price re-price"><b class="${p.price === null ? 'txt' : ''}">${fmtPrice(p)}</b><span>${esc(p.pay)}</span></div></div>
         <div class="re-stats">${stat('Employees', p.employees ?? '?')}${stat('Loading bays', p.bays ?? '?')}</div>
@@ -1947,6 +1981,7 @@
       </article>`).join('');
     const biz = RE.businesses.map(b => `
       <article class="card re-card ${owns(b.id) ? 'owned' : ''}">
+        ${photo(b.id)}
         <div class="card-top"><div><div class="card-title">${b.icon} ${esc(b.name)}</div><div class="card-sub">Business · bought at Ray's</div></div>
           <div class="card-price"><b>${money(b.price)}</b><span>launders ${money(b.launder)}/day</span></div></div>
         <div class="re-stats">${stat('Per day', money(b.launder))}${stat('Per week', money(b.launder * 7))}</div>
@@ -1957,6 +1992,7 @@
     const ownedV = RE.vehicles.concat(RE.skateboards).filter(x => owns(x.id));
     const cars = RE.vehicles.map(c => `
       <article class="card re-card veh ${owns(c.id) ? 'owned' : ''}">
+        ${photo(c.id, 're-photo car')}
         <div class="card-top"><div><div class="card-title">${c.icon} ${esc(c.name)}</div><div class="card-sub">Hyland Auto · bank money</div></div>
           <div class="card-price"><b>${money(c.price)}</b></div></div>
         <div class="re-stats">${stat('Trunk', c.cargo ? c.cargo + ' slots' : '?')}${stat('Top speed', c.top ? c.top + ' km/h' : '?')}</div>
@@ -1974,7 +2010,8 @@
       <p class="muted" style="margin:-4px 0 10px;font-size:13px">Cars are sold at Hyland Auto (south Northtown, 6 AM–6 PM) and paid from your bank balance, so launder first. Skateboards are at the Shred Shack in Northtown.${ownedV.length ? ` You own ${ownedV.length}.` : ''}</p>
       <div class="cards">${cars}</div>
       <div class="section-title" style="margin-top:14px">🛹 Skateboards (Shred Shack)</div>${boards}
-      <section class="g-section" style="margin-top:18px"><h2>🧼 How laundering works</h2><ul>${RE.laundering.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+      <section class="g-section" style="margin-top:18px"><h2>🧼 How laundering works</h2><ul>${RE.laundering.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>
+      <p class="muted photo-note">📷 Property, business and car photos are from the <a href="https://schedule-1.fandom.com" target="_blank" rel="noopener">Schedule 1 Wiki</a> (Fandom), shared under <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-SA</a>. Tap a photo's 📷 name to see who took it. Game art © TVGS.</p>`;
   }
   bind.estate = (v) => {
     const toggle = (id) => { S.owned = owns(id) ? S.owned.filter(x => x !== id) : S.owned.concat(id); saveMe(); render(); };
@@ -2111,7 +2148,7 @@
       <div class="chips" style="margin-bottom:8px">${Object.entries(MAPK).map(([k, n]) => `<button class="chip ${S.mapKind === k ? 'on' : ''}" data-mapkind="${k}">${n}</button>`).join('')}</div>
       ${Z ? `<div class="map-zoombar"><button class="btn sm" data-mapzoom="">← Whole map</button><div class="chips">${M.regions.filter(r => r.id !== Z.id).map(r => `<button class="chip" data-mapzoom="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>` : ''}
       <div class="map-wrap">${svg}</div>
-      ${sel ? `<div class="map-detail"><div><b>${sel.icon} ${esc(sel.name)}</b> <span class="muted">· ${esc(selR.name)}${sel.hours ? ' · ' + esc(sel.hours) : ''}</span></div><div>${esc(sel.what)}</div></div>` : `<div class="muted" style="font-size:13px;margin-top:6px">Tap a pin to see what's there${Z ? '' : ', or a region to zoom in'}.</div>`}
+      ${sel ? `<div class="map-detail ${PLACE_PHOTO[sel.name] ? 'has-photo' : ''}">${PLACE_PHOTO[sel.name] ? photo(PLACE_PHOTO[sel.name], 'md-photo') : ''}<div class="md-text"><div><b>${sel.icon} ${esc(sel.name)}</b> <span class="muted">· ${esc(selR.name)}${sel.hours ? ' · ' + esc(sel.hours) : ''}</span></div><div>${esc(sel.what)}</div></div></div>` : `<div class="muted" style="font-size:13px;margin-top:6px">Tap a pin to see what's there${Z ? '' : ', or a region to zoom in'}.</div>`}
       <p class="muted" style="font-size:12px;margin-top:8px">${esc(M.note)} Not pinned: ${M.unpinned.map(esc).join('; ')}.</p></section>`;
   }
 
@@ -2257,7 +2294,7 @@
       <h2 style="font-size:16px;margin-top:8px">💾 Backup</h2>
       <p class="muted" style="font-size:13px;margin:4px 0 8px">Save your recipes, layouts, owned list and settings to a file, or load one back (merges with what's here).</p>
       <div class="tool-row"><button class="btn sm" id="bkExport">⬇️ Export backup</button><label class="btn sm" style="cursor:pointer">⬆️ Import backup<input type="file" id="bkImport" accept="application/json,.json" hidden></label></div>
-      <p class="muted" style="font-size:12.5px;margin-top:14px">App v${APP_VERSION} · Game data ${G.VERSION} · Fan-made, not affiliated with TVGS. Item art © TVGS.</p>
+      <p class="muted" style="font-size:12.5px;margin-top:14px">App v${APP_VERSION} · Game data ${G.VERSION} · Fan-made, not affiliated with TVGS. Item art © TVGS. Property, business and car photos: <a href="https://schedule-1.fandom.com" target="_blank" rel="noopener">Schedule 1 Wiki</a> contributors, CC BY-SA.</p>
       <div class="actions"><button class="btn primary" data-close>Close</button></div>`);
     store.set('seenVersion', APP_VERSION);
     const ex = $('#bkExport'), im = $('#bkImport');

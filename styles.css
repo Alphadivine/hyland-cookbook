@@ -708,3 +708,26 @@ a.next-step[href]:hover { border-color: var(--amber); }
 /* Large text option: scale page content, not the header, dock or floating bar */
 body.big-text #view > :not(.mini-bar) { zoom: 1.12; }
 body.big-text .modal .sheet { zoom: 1.08; }
+
+/* v2.2: property, business and car photos */
+.re-photo { position: relative; margin: -16px -16px 0; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px 16px 0 0; background: var(--bg2); }
+.re-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.re-photo.car { aspect-ratio: 16 / 10; background: #000; }
+.re-photo.car img { object-fit: contain; }
+.ph-credit { position: absolute; right: 6px; bottom: 6px; font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #d7dee6; text-decoration: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-credit:hover { background: rgba(0,0,0,.8); color: #fff; }
+.re-card.owned .re-photo::after { content: '✅ Owned'; position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: rgba(13,17,22,.78); color: var(--money); }
+.map-detail.has-photo { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; }
+.md-photo { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--bg2); }
+.md-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-photo .ph-credit { font-size: 10px; right: 4px; bottom: 4px; padding: 3px 6px; }
+.md-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+@media (max-width: 560px) { .map-detail.has-photo { grid-template-columns: minmax(0, 1fr); } }
+.lo-photo { margin: 0 12px 0 0; width: 120px; flex: none; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--bg2); }
+.lo-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 700px) {
+  .card-top:has(> .lo-photo) { flex-wrap: wrap; }
+  .lo-photo { width: 100%; margin: 0 0 6px; aspect-ratio: 16 / 6; }
+}
+.photo-note { font-size: 12px; margin-top: 14px; }
+.photo-note a { color: var(--muted); }

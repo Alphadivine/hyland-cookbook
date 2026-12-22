@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12 — v2.2.0 property, business and car photos
+
+- 📷 Photos of all 7 properties, 5 businesses and 7 cars, from the Schedule 1 Wiki on Fandom (CC BY-SA). They show across the top of each Property tab card (with an "✅ Owned" tag on what you own), in the map detail box when you tap a property or business pin, and next to each Production layout.
+- Every photo shows the uploader's name, linking to its wiki file page. The Property tab and the ? menu credit the wiki and the license. `img/photo-credits.txt` lists each source file.
+- Photos are cropped and resized (properties 640×360, cars 480×300 on black) and lazy-load, adding about 470 KB.
+- The Hotbox photo on the wiki is small (200×148), so it's softer than the others.
+- No Worker change.
+
 ## 2026-12 — v2.1.0 UI/UX pass and game art
 
 - 📱 Phones: Reference and Property moved under a new ⋯ More tab (the bottom bar now has 6 buttons instead of 7). Swipe left or right on a page to move between tabs. The desktop sidebar is unchanged.
