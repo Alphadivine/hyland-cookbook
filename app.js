@@ -1,8 +1,16 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.9.0';
+  const APP_VERSION = '2.0.0';
   const WHATS_NEW = [
+    { v: '2.0.0', date: 'Dec 22, 2026', items: [
+      '🔁 Addiction in the Mix Lab: see how addictive your mix is (from the game\'s effect values).',
+      '⭐ Quality: pick Trash to Heavenly in the special customers panel to see what they\'d pay, plus how to raise quality for each drug.',
+      '🧭 Your next steps at the top of the Guide, based on your rank and what you own.',
+      '📍 A map of Hyland Point in the Guide with every shop, supplier, dealer, property and special-customer camp.',
+      '📜 Quests & the cartel: every main quest, Unfavourable Agreements and Finishing the Job, step by step.',
+      '🔍 Search everything from the top bar (Ctrl+K on PC). 💾 Backup and restore your data from the ? menu.',
+    ]},
     { v: '1.9.0', date: 'Dec 21, 2026', items: [
       '🎪 Special customers: the Mix Lab shows what the Hippies, Party Bus, Businessmen or Bikers would pay for your mix, and 🏆 finds the best mix for each group. Full details in Guide → Special customers.',
       '🚗 Vehicles in the Property tab: all 7 cars (including the Hotbox) and 6 skateboards with prices, trunk space and an "I own this" tick.',
@@ -112,7 +120,7 @@
     prod: { pseudo: 'std', ...store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }) },
     cook: store.get('cook', null), compare: store.get('compare', []),
     setup: store.get('setup', { recipe: '', runs: {}, cash: '' }), setupChecks: store.get('setupChecks', {}),
-    qplan: store.get('qplan', null),
+    qplan: store.get('qplan', null), quality: store.get('quality', 'standard'), mapKind: 'all', mapSel: null,
     myLayouts: store.get('myLayouts', {}), crewLayouts: store.get('crewLayoutsCache', []), layoutEdit: null, layoutView: 'mine',
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
@@ -307,6 +315,7 @@
               <div class="stat"><span>Cost / unit</span><b class="cost">${money(r.cost)}</b></div>
               <div class="stat"><span>Profit</span><b>${money(r.profit)}</b></div>
             </div>
+            ${(() => { const a = Math.round(E.addiction(L.product, r.effects, L.ings.length > 0) * 100); return `<div class="addict" title="How addictive this mix is. Higher means customers buy more often."><span>🔁 Addictive</span><div class="addict-bar"><i style="width:${a}%;background:${a >= 80 ? 'var(--money)' : a >= 40 ? 'var(--amber)' : 'var(--dim)'}"></i></div><b>${a}%</b></div>`; })()}
             ${badCount ? `<div class="i-conv" style="margin:-4px 0 10px;font-size:12.5px">⚠ ${badCount} bad effect${badCount > 1 ? 's' : ''}: worth $0 and customers dislike them</div>` : ''}
             <div class="section-title" style="margin-top:4px">Recipe ${L.ings.length ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">tap a step to remove it</span>' : ''}</div>
             ${L.ings.length ? chain(L.product, L.ings, { removable: true }) : '<div class="empty-chain">Tap an ingredient to start mixing.</div>'}
@@ -391,6 +400,7 @@
         S.lab.ings.push(t.dataset.add); saveLab(); render(); return;
       }
       if (t.dataset.scbest) { openSpecialBest(t.dataset.scbest); return; }
+      if (t.dataset.quality) { S.quality = t.dataset.quality; store.set('quality', S.quality); render(); return; }
       if (t.dataset.up !== undefined || t.dataset.down !== undefined) {
         const i = +(t.dataset.up ?? t.dataset.down), j = t.dataset.up !== undefined ? i - 1 : i + 1;
         moveStep(i, j); return;
@@ -817,14 +827,24 @@
   /* ---------------- Special customers ---------------- */
   const SC = window.SPECIAL_CUSTOMERS;
   const scMatches = (g, effects) => effects.filter(e => g.bonus.includes(e)).length;
-  const scPay = (g, effects, price) => Math.round(price * SC.quality.standard * (1 + SC.bonus * scMatches(g, effects)));
+  const QT = window.QUALITY.tiers;
+  const qMult = () => (QT.find(t => t[0] === S.quality) || QT[2])[2];
+  const scPay = (g, effects, price) => Math.round(price * qMult() * (1 + SC.bonus * scMatches(g, effects)));
+  function qualityPicker(productId) {
+    const type = G.PRODUCTS[productId].type, tiers = type === 'meth' ? QT.slice(1, 4) : QT;
+    if (type === 'meth' && !tiers.some(t => t[0] === S.quality)) S.quality = 'standard';
+    const how = window.QUALITY.how[type] || [];
+    return `<div class="q-pick"><span>Quality</span>${tiers.map(([k, n, m]) => `<button class="${S.quality === k ? 'on' : ''}" data-quality="${k}">${n}<small>${m}×</small></button>`).join('')}</div>
+      <details class="q-how"><summary>How to get better quality ${type === 'meth' ? '(meth)' : ''}</summary><ul>${how.map(h => `<li>${esc(h)}</li>`).join('')}</ul></details>`;
+  }
   const scGroupsFor = (productId) => SC ? SC.groups.filter(g => g.buys.includes(G.PRODUCTS[productId].type)) : [];
   const scDaily = () => S.rank === null ? null : Math.min(120, 20 + 10 * Math.floor(S.rank / 5));
   function renderSpecialPanel(productId, r) {
     const groups = scGroupsFor(productId); if (!groups.length) return '';
     const daily = scDaily();
     return `<section class="panel panel-pad sc-panel">
-      <div class="section-title"><span>🎪 Special customers</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">what they'd pay for this mix (Standard quality)</span></div>
+      <div class="section-title"><span>🎪 Special customers</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">what they'd pay for this mix</span></div>
+      ${qualityPicker(productId)}
       <div class="sc-grid">${groups.map(g => {
         const m = scMatches(g, r.effects), pay = scPay(g, r.effects, r.price);
         return `<div class="sc-card">
@@ -859,7 +879,7 @@
         const daily = scDaily();
         m.querySelector('#scBody').innerHTML = `<div class="section-title">Best mixes I could find${S.rank !== null && S.best.onlyUnlocked ? ' (only what you\'ve unlocked)' : ''}</div>${best.map(card).join('')}
           <div class="section-title" style="margin-top:12px">Top from Best Mixes and My Recipes</div>${known.length ? known.map(card).join('') : '<div class="muted">None yet.</div>'}
-          <p class="muted" style="font-size:12px;margin-top:8px">Pay = market value × (1 + 40% per bonus effect) at Standard quality. Heavenly quality pays 1.5× that.${daily ? ` At your rank: about ${daily} a day, so up to ~${money(best[0] ? best[0].profit * daily * SC.stayDays : 0)} profit over a ${SC.stayDays}-day visit with the top mix.` : ''}</p>`;
+          <p class="muted" style="font-size:12px;margin-top:8px">Pay = market value × quality (${esc((QT.find(t => t[0] === S.quality) || QT[2])[1])} ${qMult()}×) × (1 + 40% per bonus effect).${daily ? ` At your rank: about ${daily} a day, so up to ~${money(best[0] ? best[0].profit * daily * SC.stayDays : 0)} profit over a ${SC.stayDays}-day visit with the top mix.` : ''}</p>`;
         m.querySelector('#scBody').addEventListener('click', (e) => { const t = e.target.closest('[data-scopen]'); if (!t) return; const [p, i] = t.dataset.scopen.split('|'); close(); S.lab = { product: p, ings: i ? i.split(',') : [] }; S.prevEffects = []; saveLab(); location.hash = '#/lab'; render(); window.scrollTo({ top: 0 }); });
       }, 30);
     });
@@ -1345,7 +1365,7 @@
     if (S.refTab === 'effects') {
       let ids = EIDS.filter(id => !q || G.EFFECTS[id].name.toLowerCase().includes(q) || G.EFFECTS[id].desc.toLowerCase().includes(q));
       const k = S.refSort;
-      ids.sort((a, b) => k.key === 'name' ? G.EFFECTS[a].name.localeCompare(G.EFFECTS[b].name) * k.dir : (G.EFFECTS[a].mult - G.EFFECTS[b].mult) * k.dir || G.EFFECTS[a].name.localeCompare(G.EFFECTS[b].name));
+      ids.sort((a, b) => k.key === 'name' ? G.EFFECTS[a].name.localeCompare(G.EFFECTS[b].name) * k.dir : ((G.EFFECTS[a][k.key] || 0) - (G.EFFECTS[b][k.key] || 0)) * k.dir || G.EFFECTS[a].name.localeCompare(G.EFFECTS[b].name));
       const rows = ids.map(id => {
         const e = G.EFFECTS[id];
         const s = E.sourcesOf(id);
@@ -1357,11 +1377,12 @@
         return `<tr><td>${pill(id, { mult: false })}<div class="src" style="margin-top:6px">${esc(e.desc)}</div></td>
           <td class="mono">${e.bad ? '<span style="color:var(--red)">×0</span>' : '+' + e.mult.toFixed(2)}</td>
           <td class="mono">${e.bad ? '—' : '+' + money(35 * e.mult)}<div class="src" style="white-space:nowrap">+${money(150 * e.mult)} on coke</div></td>
+          <td class="mono">${Math.round((e.add || 0) * 100)}%</td>
           <td class="src">${src}</td>
           <td>${e.bad ? '' : `<a class="btn sm" href="#/lab?find=${id}">🎯 Recipe</a>`}</td></tr>`;
       }).join('');
       const arrow = (key) => S.refSort.key === key ? (S.refSort.dir > 0 ? ' ▲' : ' ▼') : '';
-      body = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="sort" data-sort="name">Effect${arrow('name')}</th><th class="sort" data-sort="mult">Value${arrow('mult')}</th><th>On weed</th><th>How to get it</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      body = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="sort" data-sort="name">Effect${arrow('name')}</th><th class="sort" data-sort="mult">Value${arrow('mult')}</th><th>On weed</th><th class="sort" data-sort="add">Addictive${arrow('add')}</th><th>How to get it</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
     } else if (S.refTab === 'ingredients') {
       const ids = IIDS.filter(id => {
         if (!q) return true;
@@ -1879,21 +1900,150 @@
     return `<div class="page-head"><div><h1>Guide</h1><p>Ranks, regions, dealers, suppliers, properties and how to make each product.</p></div>
       <input type="search" id="guideQ" placeholder="Search the guide…" value="${esc(S.guideQuery)}" style="max-width:280px"></div>
       <div class="guide">
-        <nav class="toc">${GUIDE.map(s => `<a href="#/guide" data-goto="g-${s.id}">${s.icon} ${esc(s.title)}</a>`).join('')}</nav>
+        <nav class="toc"><a href="#/guide" data-goto="g-next">🧭 Your next steps</a><a href="#/guide" data-goto="g-map">📍 Map</a>${GUIDE.map(s => `<a href="#/guide" data-goto="g-${s.id}">${s.icon} ${esc(s.title)}</a>`).join('')}</nav>
         <div>
-          <div class="ver-note">Checked against game patches up to ${G.VERSION} (July 2026). Schedule I is in Early Access, so things can change. Found something wrong? Post it in <a href="#/crew">Crew → Tips</a> as a Guide correction.</div>
+          ${q ? '' : renderRoadmap() + renderMap()}
+          <div class="ver-note">Checked against game patches up to ${G.VERSION}. Schedule I is in Early Access, so things can change. Found something wrong? Post it in <a href="#/crew">Crew → Tips</a> as a Guide correction.</div>
           ${sections || '<div class="empty"><b>No matches</b>Try another word.</div>'}
         </div>
       </div>`;
   }
   bind.guide = (v) => {
     v.addEventListener('click', (e) => {
+      const pin = e.target.closest('[data-pin]'); if (pin) { S.mapSel = +pin.dataset.pin; render(); return; }
+      const mk = e.target.closest('[data-mapkind]'); if (mk) { S.mapKind = mk.dataset.mapkind; S.mapSel = null; render(); return; }
+      const nx = e.target.closest('[data-nextgo]'); if (nx) { e.preventDefault(); location.hash = nx.dataset.nextgo; return; }
       const a = e.target.closest('[data-goto]'); if (!a) return;
       e.preventDefault(); const el = document.getElementById(a.dataset.goto); if (el) el.scrollIntoView({ behavior: 'smooth' });
     });
     const q = $('#guideQ', v);
     q.oninput = () => { S.guideQuery = q.value; const pos = q.selectionStart; render(); const n = $('#guideQ'); n.focus(); n.setSelectionRange(pos, pos); };
   };
+
+  /* ---------------- Roadmap ---------------- */
+  function roadmap() {
+    const out = [], R = S.rank, ri = (l) => G.rankIndex(l);
+    if (R === null) { out.push({ icon: '⭐', t: 'Set your rank', d: 'Tap ⭐ My rank at the top so these steps fit where you are.', go: null }); }
+    const regions = [['Westville', 'Hoodlum I'], ['Downtown', 'Hustler I'], ['Docks', 'Enforcer I'], ['Suburbia', 'Block Boss I'], ['Uptown', 'Baron I']];
+    if (R !== null) { const nr = regions.find(([, l]) => ri(l) > R); if (nr) out.push({ icon: '🗺️', t: `Next region: ${nr[0]}`, d: `Opens at ${nr[1]}. New customers, a new dealer and (if you refused the Benzies) cartel influence to push back.`, go: '#/guide' }); }
+    const drugs = [['meth', 'Hoodlum I', 'Start meth: Shirley Watts\' Pseudo plus a Chemistry Station and Lab Oven from Oscar.'], ['shrooms', 'Hustler I', 'Start shrooms: Fungal Phil\'s supplies, a Spawn Station, beds and an AC unit.'], ['cocaine', 'Enforcer I', 'Start cocaine: coca seeds from Salvador Moreno, a Drying Rack, Cauldron and Lab Oven.']];
+    if (R !== null) for (const [d, l, txt] of drugs) { if (ri(l) <= R) continue; out.push({ icon: '🧪', t: `Coming up at ${l}`, d: txt, go: '#/prod' }); break; }
+    const props = RE.properties.filter(p => p.id !== 'manor');
+    const ownedProps = props.filter(p => owns(p.id)), best = ownedProps.length ? Math.max(...ownedProps.map(p => props.indexOf(p))) : -1;
+    const nextP = props.slice(best + 1).find(p => p.price);
+    if (nextP) out.push({ icon: '🏠', t: `Next property: ${nextP.name} (${money(nextP.price)})`, d: `${nextP.employees ? nextP.employees + ' workers' : 'No workers'}${nextP.bays ? ', ' + nextP.bays + ' loading bay' + (nextP.bays > 1 ? 's' : '') : ''}. Check its startup cost in Production → Layouts.`, go: '#/prod' });
+    const nextB = RE.businesses.find(b => !owns(b.id));
+    if (nextB) out.push({ icon: '💵', t: `Next business: ${nextB.name} (${money(nextB.price)})`, d: `Launders ${money(nextB.launder)} a day, so you can spend more at Ray's and Hyland Auto.`, go: '#/estate' });
+    if (!RE.vehicles.some(v => owns(v.id))) out.push({ icon: '🚐', t: 'Get a car: Veeper ($9,000)', d: '16-slot trunk for hauling supplies and product. Paid from the bank.', go: '#/estate' });
+    if (!S.recipes.length) out.push({ icon: '💾', t: 'Save your go-to mix', d: 'Build it in the Mix Lab and tap 💾 Save so it\'s one tap away (and synced if you\'re signed in).', go: '#/lab' });
+    if (R !== null && ri('Hoodlum I') <= R) out.push({ icon: '🎪', t: 'Be ready for special customers', d: 'Use 🏆 Best for… in the Mix Lab to keep a mix ready for each group that might visit.', go: '#/lab' });
+    if (!S.crew) out.push({ icon: '👥', t: 'Join the crew', d: 'Share mixes and tips, and sync your recipes, layouts and owned list across devices.', go: '#/crew' });
+    return out.slice(0, 5);
+  }
+  function renderRoadmap() {
+    const steps = roadmap();
+    return `<section class="g-section next-card" id="g-next"><h2><span>🧭</span>Your next steps</h2>
+      <p class="muted" style="margin:-4px 0 8px;font-size:13px">Based on ${S.rank === null ? 'no rank set' : esc(G.RANK_LIST[S.rank])} and what you've ticked as owned in Property.</p>
+      <div class="next-list">${steps.map((x, i) => `<a class="next-step" ${x.go ? `href="${x.go}" data-nextgo="${x.go}"` : ''}><span class="n">${i + 1}</span><span class="ic">${x.icon}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${x.go ? '<span class="go">›</span>' : ''}</a>`).join('')}</div></section>`;
+  }
+
+  /* ---------------- Map ---------------- */
+  const MAPK = { all: 'All', shop: '🛒 Shops', supplier: '📦 Suppliers', dealer: '🤝 Dealers', property: '🏠 Properties', business: '💵 Businesses', special: '🎪 Special', other: '🎰 Other' };
+  function renderMap() {
+    const M = window.HYLAND_MAP; if (!M) return '';
+    const places = M.places.map((p, i) => ({ ...p, i })).filter(p => S.mapKind === 'all' || p.kind === S.mapKind);
+    const locked = (rg) => S.rank !== null && rg.rank !== 'Start' && G.rankIndex(rg.rank) > S.rank;
+    const pins = M.regions.map(rg => {
+      const ps = places.filter(p => p.r === rg.id), cols = Math.max(1, Math.floor((rg.w - 20) / 46));
+      return ps.map((p, k) => { const cx = rg.x + 30 + (k % cols) * 46, cy = rg.y + 66 + Math.floor(k / cols) * 46; return `<g class="pin ${S.mapSel === p.i ? 'sel' : ''}" data-pin="${p.i}" tabindex="0" role="button" aria-label="${esc(p.name)}"><circle cx="${cx}" cy="${cy}" r="19"/><text x="${cx}" y="${cy + 7}" text-anchor="middle" font-size="19">${p.icon}</text></g>`; }).join('');
+    }).join('');
+    const sel = S.mapSel !== null ? M.places[S.mapSel] : null, selR = sel ? M.regions.find(r => r.id === sel.r) : null;
+    return `<section class="g-section" id="g-map"><h2><span>📍</span>Map of Hyland Point</h2>
+      <div class="chips" style="margin-bottom:8px">${Object.entries(MAPK).map(([k, n]) => `<button class="chip ${S.mapKind === k ? 'on' : ''}" data-mapkind="${k}">${n}</button>`).join('')}</div>
+      <div class="map-wrap"><svg viewBox="0 0 1000 690" class="hmap" role="img" aria-label="Simplified map of Hyland Point">
+        <path d="M330 0 C 335 120, 325 230, 332 350 S 330 560, 334 690" class="river"/>
+        ${M.regions.map(rg => `<g class="region ${locked(rg) ? 'locked' : ''}"><rect x="${rg.x}" y="${rg.y}" width="${rg.w}" height="${rg.h}" rx="18" style="--c:${rg.color}"/><text x="${rg.x + 16}" y="${rg.y + 30}" class="rname">${esc(rg.name)}${locked(rg) ? ' 🔒' : ''}</text><text x="${rg.x + rg.w - 14}" y="${rg.y + 30}" text-anchor="end" class="rrank">${esc(rg.rank)}</text></g>`).join('')}
+        ${pins}</svg></div>
+      ${sel ? `<div class="map-detail"><div><b>${sel.icon} ${esc(sel.name)}</b> <span class="muted">· ${esc(selR.name)}${sel.hours ? ' · ' + esc(sel.hours) : ''}</span></div><div>${esc(sel.what)}</div></div>` : '<div class="muted" style="font-size:13px;margin-top:6px">Tap a pin to see what\'s there.</div>'}
+      <p class="muted" style="font-size:12px;margin-top:8px">${esc(M.note)} Not pinned: ${M.unpinned.map(esc).join('; ')}.</p></section>`;
+  }
+
+  /* ---------------- Search everything ---------------- */
+  function searchIndex() {
+    const idx = [];
+    const add = (icon, title, sub, go, extra) => idx.push({ icon, title, sub, go, extra, key: (title + ' ' + sub).toLowerCase() });
+    Object.entries(G.EFFECTS).forEach(([id, e]) => add('✨', e.name, `Effect · +${Math.round(e.mult * 100)}% · ${Math.round((e.add || 0) * 100)}% addictive`, '#/ref', { effect: id }));
+    Object.entries(G.INGREDIENTS).forEach(([id, i]) => add('🧂', i.name, `Ingredient · ${money(i.price)} · adds ${G.EFFECTS[i.effect] ? G.EFFECTS[i.effect].name : ''}`, '#/ref'));
+    Object.entries(G.PRODUCTS).forEach(([id, p]) => add(p.icon, p.name, `Product · ${money(p.base)} base`, '#/lab', { product: id }));
+    LIB.forEach(m => add('📒', m.name, `Best Mix · ${G.PRODUCTS[m.product].name}`, '#/lab', { product: m.product, ings: m.ings }));
+    S.recipes.forEach(m => add('💾', m.name, `My Recipe · ${G.PRODUCTS[m.product].name}`, '#/lab', { product: m.product, ings: m.ings }));
+    RE.properties.forEach(p => add('🏠', p.name, `Property · ${p.price ? money(p.price) : 'see Ray\'s'}`, '#/estate'));
+    RE.businesses.forEach(b => add('💵', b.name, `Business · launders ${money(b.launder)}/day`, '#/estate'));
+    RE.vehicles.forEach(c => add('🚗', c.name, `Car · ${money(c.price)}`, '#/estate'));
+    RE.skateboards.forEach(c => add('🛹', c.name, `Skateboard · ${money(c.price)}`, '#/estate'));
+    Object.values(PR.equip).forEach(e => add('🛠️', e.name, `Equipment · ${money(e.price)}`, '#/prod'));
+    PR.workers.forEach(w => add(w.icon, w.name, `Worker · ${money(w.fee)} to hire + ${money(w.wage)}/day`, '#/prod'));
+    SC.groups.forEach(g => add(g.icon, g.name, `Special customers · ${g.where}`, '#/guide', { goto: 'g-special' }));
+    (window.HYLAND_MAP.places).forEach((p, i) => add('📍', p.name, `Map · ${p.what}`, '#/guide', { pin: i }));
+    GUIDE.forEach(sec => { add(sec.icon, sec.title, 'Guide section', '#/guide', { goto: 'g-' + sec.id }); (sec.blocks || []).forEach(b => add(sec.icon, b.h, `Guide · ${sec.title}`, '#/guide', { goto: 'g-' + sec.id, text: b.list.join(' ') })); });
+    return idx;
+  }
+  function openSearch() {
+    const idx = searchIndex();
+    modal(`<h2>🔍 Search everything</h2><input type="search" id="sq" placeholder="Effects, ingredients, recipes, places, cars…" autocomplete="off"><div id="sres" class="sres"></div><div class="actions"><button class="btn primary" data-close>Close</button></div>`, (m, close) => {
+      const q = $('#sq', m), out = $('#sres', m);
+      const draw = () => {
+        const t = q.value.trim().toLowerCase();
+        if (!t) { out.innerHTML = '<div class="muted" style="font-size:13px;padding:8px 2px">Try "zombifying", "veeper", "fungal", "barn" or "pseudo".</div>'; return; }
+        const words = t.split(/\s+/);
+        const hits = idx.map(x => { const hay = x.key + ' ' + ((x.extra && x.extra.text) || '').toLowerCase(); if (!words.every(w => hay.includes(w))) return null; return { x, score: (x.title.toLowerCase().startsWith(t) ? 0 : x.title.toLowerCase().includes(t) ? 1 : 2) }; }).filter(Boolean).sort((a, b) => a.score - b.score).slice(0, 40);
+        out.innerHTML = hits.length ? hits.map(({ x }, i) => `<button class="sres-row" data-si="${idx.indexOf(x)}"><span class="ic">${x.icon}</span><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>`).join('') : '<div class="muted" style="padding:8px 2px">Nothing found.</div>';
+      };
+      q.addEventListener('input', draw); draw(); setTimeout(() => q.focus(), 50);
+      out.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-si]'); if (!b) return;
+        const x = idx[+b.dataset.si], ex = x.extra || {}; close();
+        if (ex.ings) { S.lab = { product: ex.product, ings: ex.ings.slice() }; S.prevEffects = []; saveLab(); }
+        else if (ex.product) { S.lab = { product: ex.product, ings: [] }; S.prevEffects = []; saveLab(); }
+        if (ex.pin !== undefined) { S.mapSel = ex.pin; S.mapKind = 'all'; S.guideQuery = ''; }
+        if (ex.goto) S.guideQuery = '';
+        if (location.hash === x.go) render(); else location.hash = x.go;
+        setTimeout(() => { const el = document.getElementById(ex.pin !== undefined ? 'g-map' : ex.goto || ''); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0 }); }, 120);
+      });
+    });
+  }
+
+  /* ---------------- Backup ---------------- */
+  const BACKUP_KEYS = ['recipes', 'myLayouts', 'owned', 'rank', 'lab', 'prod', 'setup', 'setupChecks', 'qplan', 'cook', 'cookUnits', 'compare', 'quality'];
+  function exportBackup() {
+    const data = { app: 'hyland-cookbook', version: APP_VERSION, saved: new Date().toISOString(), data: {} };
+    BACKUP_KEYS.forEach(k => { const v = store.get(k, undefined); if (v !== undefined) data.data[k] = v; });
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hyland-cookbook-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('Backup downloaded');
+  }
+  function importBackup(file) {
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(rd.result);
+        if (!j || j.app !== 'hyland-cookbook' || typeof j.data !== 'object') throw new Error('bad');
+        const keys = Object.keys(j.data).filter(k => BACKUP_KEYS.includes(k));
+        if (!confirm(`Restore ${keys.length} saved items from ${j.saved ? j.saved.slice(0, 10) : 'this backup'}? Your recipes and layouts are merged; other settings are replaced.`)) return;
+        for (const k of keys) {
+          const v = j.data[k];
+          if (k === 'recipes' && Array.isArray(v)) { const have = new Set(S.recipes.map(r => r.id)); S.recipes = S.recipes.concat(v.filter(r => r && !have.has(r.id))); store.set('recipes', S.recipes); }
+          else if (k === 'myLayouts' && v && typeof v === 'object') { S.myLayouts = { ...v, ...S.myLayouts }; store.set('myLayouts', S.myLayouts); }
+          else if (k === 'owned' && Array.isArray(v)) { S.owned = [...new Set([...S.owned, ...v])]; store.set('owned', S.owned); }
+          else { store.set(k, v); if (k in S) S[k] = v; }
+        }
+        if (typeof saveMe === 'function') try { saveMe(); } catch {}
+        toast('Backup restored. Reloading…'); setTimeout(() => location.reload(), 900);
+      } catch { toast('That file isn\'t a Hyland Cookbook backup', true); }
+    };
+    rd.readAsText(file);
+  }
 
   /* ---------------- Rank, help, clock ---------------- */
   function renderRankBtn() {
@@ -1927,15 +2077,22 @@
         <li><b>Max profit</b>: finds the most valuable mix for the product you picked.</li>
         <li><b>🏭 Production</b>: how to make each drug, a calculator for plants/batches/workers, and floor-plan layouts you can edit, save and share.</li>
         <li><b>🏠 Property</b>: every property and business, a laundering calculator, and a ✅ list of what you own.</li>
-        <li><b>⭐ My rank</b> (top right): dims what you haven't unlocked yet.</li>
+        <li><b>⭐ My rank</b> (top right): dims what you haven't unlocked yet. <b>🔍</b> searches everything in the app.</li>
+        <li><b>🗺️ Guide</b>: your next steps, a map of Hyland Point, quality and addiction, special customers and the quests.</li>
         <li><b>💾 Save</b> keeps a mix in <b>My Recipes</b> (Best Mixes tab) with your own name and note. Open one, change the steps and tap <b>Save changes</b> to update it.</li>
         <li><b>Crew</b>: join with the crew code and your own passcode to share mixes and tips. Use <b>I've joined before</b> on a new device to bring your recipes and rank over.</li>
         <li>Add it to your phone's home screen: browser menu → <b>Add to Home screen</b>. It works offline too.</li>
       </ul>
       <h2 style="font-size:16px;margin-top:8px">What's new</h2>${news}
+      <h2 style="font-size:16px;margin-top:8px">💾 Backup</h2>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Save your recipes, layouts, owned list and settings to a file, or load one back (merges with what's here).</p>
+      <div class="tool-row"><button class="btn sm" id="bkExport">⬇️ Export backup</button><label class="btn sm" style="cursor:pointer">⬆️ Import backup<input type="file" id="bkImport" accept="application/json,.json" hidden></label></div>
       <p class="muted" style="font-size:12.5px;margin-top:14px">App v${APP_VERSION} · Game data ${G.VERSION} · Fan-made, not affiliated with TVGS. Item art © TVGS.</p>
       <div class="actions"><button class="btn primary" data-close>Close</button></div>`);
     store.set('seenVersion', APP_VERSION);
+    const ex = $('#bkExport'), im = $('#bkImport');
+    if (ex) ex.onclick = exportBackup;
+    if (im) im.onchange = () => { if (im.files[0]) importBackup(im.files[0]); };
     return seen;
   }
   function tickClock() {
@@ -1946,6 +2103,8 @@
   /* ---------------- Boot ---------------- */
   $('#rankBtn').onclick = openRank;
   $('#helpBtn').onclick = () => openHelp(false);
+  $('#searchBtn').onclick = openSearch;
+  document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } });
   $('#cookBtn').onclick = openCook;
   $('#cmpBtn').onclick = openCompare;
   renderTopBtns();

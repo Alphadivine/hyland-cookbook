@@ -14,6 +14,7 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Cook this**: a shopping list for any recipe (mix ingredients plus base supplies, grouped by shop) with cost and profit, which you tick off as you buy.
 - **Compare**: up to 3 recipes side by side (price, cost, profit, mixes, effects).
 - **Special customers**: what the Hippies, Party Bus, Businessmen and Bikers pay for your mix, and the best mix for each group.
+- **Addiction & quality**: an addictiveness bar for every mix, and a quality picker that changes what special customers pay.
 - **Vehicles**: every car and skateboard with prices, trunk space and an "I own this" tick.
 - **Patch notice**: a banner when Schedule I releases an update newer than the app's game data.
 - **My rank**: set your rank to dim locked ingredients and products, and keep the tools to what you can buy.
@@ -25,7 +26,9 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Production**: how to make each drug, a production calculator (plants/batches/workers/profit), a floor-plan layout for every property and drug that you can edit, save to your devices and share with the crew, and a startup cost for each layout (property, equipment, hiring, wages, supplies, payback, shopping list) plus a quick planner without a floor plan.
 - **Real Estate**: every property and business (price, employees, loading bays, laundering), a laundering calculator, and a synced "I own this" checklist.
 - **Reference**: all 34 effects (value, how to get each one), all 16 ingredients with their conversions, all 7 products.
-- **Guide**: ranks, regions and dealers, how to make each product, suppliers, properties, employees. Searchable.
+- **Guide**: "Your next steps" based on your rank and what you own, a drawn map of Hyland Point with filterable pins, ranks, regions and dealers, how to make each product, quality, suppliers, special customers, properties, and quests & the cartel. Searchable.
+- **Search everything**: 🔍 in the header (Ctrl/Cmd+K) finds effects, ingredients, mixes, places, properties, vehicles and guide sections.
+- **Backup**: download and restore your recipes, layouts and settings from the ? menu.
 - Real in-game item art for every ingredient and product (falls back to emoji if an image is missing).
 - Installable on phone and PC, works offline (crew sync needs a connection).
 
@@ -53,4 +56,4 @@ Each ingredient first converts effects already in the mix (checked against the m
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 21, 2026 (v1.9.0)_
+_Last updated: December 22, 2026 (v2.0.0)_

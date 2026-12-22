@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 — v2.0.0 addiction, quality, roadmap, map, quests, search, backup
+
+- 🔁 Addictiveness in the Mix Lab: a bar shows how addictive the current mix is (product base + each effect's addictiveness + 5% for any mix, capped at 100%). Checked against in-game readings (OG Kush + Cuke 39%, Green Crack 34%, meth 60%). New sortable "Addictive" column in the Reference effects table.
+- ⭐ Quality picker on the special customers panel (Trash 0.5× to Heavenly 1.5×; meth tops out at Premium) so their pay reflects the quality you sell, with tips on how to raise quality for each drug. New Guide section "Quality & addiction".
+- 🧭 "Your next steps" at the top of the Guide: up to 5 suggestions from your rank and what you own (next region, next unlock, next property, next business, a car, and more), each linking to the right tab.
+- 📍 Map of Hyland Point in the Guide: a simplified drawn region map (not to scale) with pins for shops, suppliers, dealers, properties, businesses and special customers, filters, 🔒 on regions above your rank, and a detail box when you tap a pin.
+- 📜 New Guide section "Quests & the cartel": main quest chain, the cartel deal and the Finishing the Job steps that unlock Hyland Manor.
+- 🔍 Search everything from the header (or Ctrl/Cmd+K): effects, ingredients, products, mixes, your recipes, properties, businesses, vehicles, equipment, workers, map places and Guide sections. Tapping a result takes you there.
+- 💾 Backup in the ? menu: download your recipes, layouts, owned items, rank and planner settings as a file and restore them on another browser. Your passcode and crew code are never included.
+- No Worker change.
+
 ## 2026-12 — v1.9.0 special customers, vehicles, data check
 
 - 🎪 Special customers (v0.4.7): Mix Lab panel showing what each group that buys your product would pay per unit (market value × 1 + 40% per bonus effect, Standard quality), which bonus effects you hit, and profit. 🏆 Best for this group searches every product they buy for the top-paying mix (using a new price function in the engine's beam search) and ranks Best Mixes and My Recipes for them. New Guide section with each group's leader, location, drugs, bonus effects and how visits and payment work. Daily buy amount by rank shown when your rank is set.

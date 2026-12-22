@@ -29,6 +29,14 @@ window.ENGINE = (() => {
     return { effects: out, changes, addedBase };
   }
 
+  /* Addictiveness (0–1): product base + each effect's addictiveness, about +5% once mixed, capped at 100%.
+     Effect values come from the game files; the +5% mixing bump matches in-game readings but isn't documented. */
+  function addiction(productId, effects, mixed) {
+    const p = G.PRODUCTS[productId];
+    const base = p.type === 'weed' ? 0 : (G.BASE_ADDICTION[p.type] || 0);
+    const sum = effects.reduce((t, e) => t + ((G.EFFECTS[e] || {}).add || 0), 0);
+    return Math.min(1, base + sum + (mixed ? 0.05 : 0));
+  }
   function value(productId, effects) {
     const p = G.PRODUCTS[productId];
     const m = effects.reduce((s, e) => s + G.EFFECTS[e].mult, 0);
@@ -156,5 +164,5 @@ window.ENGINE = (() => {
     return { product: p, ingredients: ings };
   };
 
-  return { mix, applyIngredient, value, bestProfit, findTargets, sourcesOf, encode, decode, MAX };
+  return { mix, applyIngredient, value, addiction, bestProfit, findTargets, sourcesOf, encode, decode, MAX };
 })();

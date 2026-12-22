@@ -5,40 +5,40 @@
 
 window.GAME = (() => {
   const EFFECTS = {
-    'anti-gravity':     { name: 'Anti-Gravity',      mult: 0.54, color: '#5b8cff', desc: 'Lighter gravity: they jump and fall in slow motion.' },
-    'athletic':         { name: 'Athletic',          mult: 0.32, color: '#7fd3ff', desc: 'Runs faster.' },
-    'balding':          { name: 'Balding',           mult: 0.30, color: '#c9a06a', desc: 'Their hair falls out.' },
-    'bright-eyed':      { name: 'Bright-Eyed',       mult: 0.40, color: '#e9f6ff', desc: 'Eyes glow brightly.' },
-    'calming':          { name: 'Calming',           mult: 0.10, color: '#ffd59a', desc: 'Chills them out.' },
-    'calorie-dense':    { name: 'Calorie-Dense',     mult: 0.28, color: '#ff8fd0', desc: 'They put on weight.' },
-    'cyclopean':        { name: 'Cyclopean',         mult: 0.56, color: '#ffbf3f', desc: 'Two eyes merge into one big eye.' },
-    'disorienting':     { name: 'Disorienting',      mult: 0.00, color: '#ff6b52', desc: 'Stumbling and messed-up controls.', bad: true },
-    'electrifying':     { name: 'Electrifying',      mult: 0.50, color: '#55c8ff', desc: 'Sparks fly and zap people nearby.' },
-    'energizing':       { name: 'Energizing',        mult: 0.22, color: '#9aff6b', desc: 'Extra energy and speed.' },
-    'euphoric':         { name: 'Euphoric',          mult: 0.18, color: '#ffeb75', desc: 'Happy and smiling.' },
-    'explosive':        { name: 'Explosive',         mult: 0.00, color: '#ff4f4f', desc: 'They explode after a while. Avoid.', bad: true },
-    'focused':          { name: 'Focused',           mult: 0.16, color: '#75f1fd', desc: 'Sharper focus.' },
-    'foggy':            { name: 'Foggy',             mult: 0.36, color: '#b0b0af', desc: 'A cloud of fog surrounds them.' },
-    'gingeritis':       { name: 'Gingeritis',        mult: 0.20, color: '#ff8833', desc: 'Hair turns ginger.' },
-    'glowing':          { name: 'Glowing',           mult: 0.48, color: '#85e459', desc: 'Body glows green.' },
-    'jennerising':      { name: 'Jennerising',       mult: 0.42, color: '#ff8eff', desc: 'Swaps their appearance to the other gender.' },
-    'laxative':         { name: 'Laxative',          mult: 0.00, color: '#763c27', desc: 'Upset stomach. Customers hate it.', bad: true },
-    'long-faced':       { name: 'Long Faced',        mult: 0.52, color: '#fffd63', desc: 'Head stretches long.' },
-    'munchies':         { name: 'Munchies',          mult: 0.12, color: '#c96e57', desc: 'Makes them hungry.' },
-    'paranoia':         { name: 'Paranoia',          mult: 0.00, color: '#c46163', desc: 'Nervous and jumpy.', bad: true },
-    'refreshing':       { name: 'Refreshing',        mult: 0.14, color: '#b2ff98', desc: 'A refreshing buzz.' },
-    'schizophrenic':    { name: 'Schizophrenic',     mult: 0.00, color: '#645aff', desc: 'Hallucinations. Avoid.', bad: true },
-    'sedating':         { name: 'Sedating',          mult: 0.26, color: '#6b5fd8', desc: 'Sleepy, vision dims.' },
-    'seizure-inducing': { name: 'Seizure-Inducing',  mult: 0.00, color: '#feea74', desc: 'Causes seizures. Avoid.', bad: true },
-    'shrinking':        { name: 'Shrinking',         mult: 0.60, color: '#b6fecd', desc: 'They shrink down.' },
-    'slippery':         { name: 'Slippery',          mult: 0.34, color: '#a2e0ff', desc: 'Slides around like on ice.' },
-    'smelly':           { name: 'Smelly',            mult: 0.00, color: '#7dbc31', desc: 'Stink cloud. Avoid.', bad: true },
-    'sneaky':           { name: 'Sneaky',            mult: 0.24, color: '#7b7b7b', desc: 'Quieter and harder to notice.' },
-    'spicy':            { name: 'Spicy',             mult: 0.38, color: '#ff6b4c', desc: 'Hair catches fire.' },
-    'thought-provoking':{ name: 'Thought-Provoking', mult: 0.44, color: '#ff8acb', desc: 'Head grows huge.' },
-    'toxic':            { name: 'Toxic',             mult: 0.00, color: '#5f9a31', desc: 'Makes them throw up. Avoid.', bad: true },
-    'tropic-thunder':   { name: 'Tropic Thunder',    mult: 0.46, color: '#ff9f47', desc: 'Changes their skin tone.' },
-    'zombifying':       { name: 'Zombifying',        mult: 0.58, color: '#71ab5d', desc: 'Zombie look and groaning.' },
+    'anti-gravity':     { add: 0.611, name: 'Anti-Gravity',      mult: 0.54, color: '#5b8cff', desc: 'Lighter gravity: they jump and fall in slow motion.' },
+    'athletic':         { add: 0.607, name: 'Athletic',          mult: 0.32, color: '#7fd3ff', desc: 'Runs faster.' },
+    'balding':          { add: 0, name: 'Balding',           mult: 0.30, color: '#c9a06a', desc: 'Their hair falls out.' },
+    'bright-eyed':      { add: 0.2, name: 'Bright-Eyed',       mult: 0.40, color: '#e9f6ff', desc: 'Eyes glow brightly.' },
+    'calming':          { add: 0, name: 'Calming',           mult: 0.10, color: '#ffd59a', desc: 'Chills them out.' },
+    'calorie-dense':    { add: 0.1, name: 'Calorie-Dense',     mult: 0.28, color: '#ff8fd0', desc: 'They put on weight.' },
+    'cyclopean':        { add: 0.1, name: 'Cyclopean',         mult: 0.56, color: '#ffbf3f', desc: 'Two eyes merge into one big eye.' },
+    'disorienting':     { add: 0, name: 'Disorienting',      mult: 0.00, color: '#ff6b52', desc: 'Stumbling and messed-up controls.', bad: true },
+    'electrifying':     { add: 0.235, name: 'Electrifying',      mult: 0.50, color: '#55c8ff', desc: 'Sparks fly and zap people nearby.' },
+    'energizing':       { add: 0.34, name: 'Energizing',        mult: 0.22, color: '#9aff6b', desc: 'Extra energy and speed.' },
+    'euphoric':         { add: 0.235, name: 'Euphoric',          mult: 0.18, color: '#ffeb75', desc: 'Happy and smiling.' },
+    'explosive':        { add: 0, name: 'Explosive',         mult: 0.00, color: '#ff4f4f', desc: 'They explode after a while. Avoid.', bad: true },
+    'focused':          { add: 0.104, name: 'Focused',           mult: 0.16, color: '#75f1fd', desc: 'Sharper focus.' },
+    'foggy':            { add: 0.1, name: 'Foggy',             mult: 0.36, color: '#b0b0af', desc: 'A cloud of fog surrounds them.' },
+    'gingeritis':       { add: 0, name: 'Gingeritis',        mult: 0.20, color: '#ff8833', desc: 'Hair turns ginger.' },
+    'glowing':          { add: 0.472, name: 'Glowing',           mult: 0.48, color: '#85e459', desc: 'Body glows green.' },
+    'jennerising':      { add: 0.343, name: 'Jennerising',       mult: 0.42, color: '#ff8eff', desc: 'Swaps their appearance to the other gender.' },
+    'laxative':         { add: 0.1, name: 'Laxative',          mult: 0.00, color: '#763c27', desc: 'Upset stomach. Customers hate it.', bad: true },
+    'long-faced':       { add: 0.607, name: 'Long Faced',        mult: 0.52, color: '#fffd63', desc: 'Head stretches long.' },
+    'munchies':         { add: 0.096, name: 'Munchies',          mult: 0.12, color: '#c96e57', desc: 'Makes them hungry.' },
+    'paranoia':         { add: 0, name: 'Paranoia',          mult: 0.00, color: '#c46163', desc: 'Nervous and jumpy.', bad: true },
+    'refreshing':       { add: 0.104, name: 'Refreshing',        mult: 0.14, color: '#b2ff98', desc: 'A refreshing buzz.' },
+    'schizophrenic':    { add: 0, name: 'Schizophrenic',     mult: 0.00, color: '#645aff', desc: 'Hallucinations. Avoid.', bad: true },
+    'sedating':         { add: 0, name: 'Sedating',          mult: 0.26, color: '#6b5fd8', desc: 'Sleepy, vision dims.' },
+    'seizure-inducing': { add: 0, name: 'Seizure-Inducing',  mult: 0.00, color: '#feea74', desc: 'Causes seizures. Avoid.', bad: true },
+    'shrinking':        { add: 0.336, name: 'Shrinking',         mult: 0.60, color: '#b6fecd', desc: 'They shrink down.' },
+    'slippery':         { add: 0.309, name: 'Slippery',          mult: 0.34, color: '#a2e0ff', desc: 'Slides around like on ice.' },
+    'smelly':           { add: 0, name: 'Smelly',            mult: 0.00, color: '#7dbc31', desc: 'Stink cloud. Avoid.', bad: true },
+    'sneaky':           { add: 0.327, name: 'Sneaky',            mult: 0.24, color: '#7b7b7b', desc: 'Quieter and harder to notice.' },
+    'spicy':            { add: 0.665, name: 'Spicy',             mult: 0.38, color: '#ff6b4c', desc: 'Hair catches fire.' },
+    'thought-provoking':{ add: 0.37, name: 'Thought-Provoking', mult: 0.44, color: '#ff8acb', desc: 'Head grows huge.' },
+    'toxic':            { add: 0, name: 'Toxic',             mult: 0.00, color: '#5f9a31', desc: 'Makes them throw up. Avoid.', bad: true },
+    'tropic-thunder':   { add: 0.803, name: 'Tropic Thunder',    mult: 0.46, color: '#ff9f47', desc: 'Changes their skin tone.' },
+    'zombifying':       { add: 0.598, name: 'Zombifying',        mult: 0.58, color: '#71ab5d', desc: 'Zombie look and groaning.' },
   };
 
   // Ingredient rules: [effect already in the mix, what it turns into], in the game's order.
@@ -61,6 +61,8 @@ window.GAME = (() => {
     'horse-semen': { name: 'Horse Semen',  effect: 'long-faced',        price: 9, rank: 'Hustler III', icon: '🐴', rules: [['anti-gravity','calming'],['gingeritis','refreshing'],['seizure-inducing','energizing'],['thought-provoking','electrifying']] },
   };
 
+  // Base addictiveness of each product before effects (weed strains get theirs from their starting effect).
+  const BASE_ADDICTION = { weed: 0, meth: 0.6, cocaine: 0.4, shrooms: 0.05 };
   const PRODUCTS = {
     'og-kush':     { name: 'OG Kush',           type: 'weed',    base: 35,  effect: 'calming',    rank: 'Street Rat I',  icon: '🌿', color: '#6fbf4a', how: 'Seeds from the hardware store / Albert Hoover. Your first strain.' },
     'sour-diesel': { name: 'Sour Diesel',       type: 'weed',    base: 35,  effect: 'refreshing', rank: 'Street Rat IV', icon: '🌿', color: '#c3d84a', how: 'Seeds unlock at Street Rat IV.' },
@@ -82,5 +84,5 @@ window.GAME = (() => {
     return RANKS.indexOf(m[1]) * 5 + ROMAN.indexOf(m[2]);
   };
 
-  return { EFFECTS, INGREDIENTS, PRODUCTS, RANKS, RANK_LIST, rankIndex, VERSION: 'v0.4.7' };
+  return { EFFECTS, INGREDIENTS, PRODUCTS, BASE_ADDICTION, RANKS, RANK_LIST, rankIndex, VERSION: 'v0.4.7' };
 })();
