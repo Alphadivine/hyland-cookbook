@@ -1,8 +1,12 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.8.0';
+  const APP_VERSION = '1.8.1';
   const WHATS_NEW = [
+    { v: '1.8.1', date: 'Dec 21, 2026', items: [
+      'More equipment to add to layouts and the quick planner: storage closets (small to huge), locker, display cabinet, halogen light, watering can, trimmers, tables, lamp and TV.',
+      'The equipment dropdown is now grouped by category (Growing, Lights, Production, Packaging, Mushrooms, Storage, Furniture, Tools).',
+    ]},
     { v: '1.8.0', date: 'Dec 21, 2026', items: [
       '💵 Startup cost for every layout in Production: property (skipped if you own it), equipment, hiring fees, day 1 wages and the first round of supplies, all added up.',
       'Type your cash to see what\'s left or how short you are, and see how many in-game days until it pays for itself.',
@@ -631,6 +635,7 @@
 
   /* ---------------- Startup cost planner ---------------- */
   const EQ = PR.equip;
+  const equipOptions = (sel) => Object.entries(PR.equipCats).map(([c, cn]) => `<optgroup label="${esc(cn)}">${Object.entries(EQ).filter(([, e]) => e.cat === c).map(([k, e]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(e.name)} (${money(e.price)})</option>`).join('')}</optgroup>`).join('');
   const firstNum = (t) => { const m = String(t || '').match(/\d+/); return m ? +m[0] : 0; };
   const nums = (t) => (String(t || '').match(/\d+/g) || []).map(Number);
   // Turn a zone (kind, label, count) into equipment when the user hasn't set it
@@ -783,7 +788,7 @@
         </div>
         <div class="section-title">Equipment</div>
         <div class="qp-items">${Q.items.map(([id, n], i) => `<div class="qp-row">
-          <select data-qpi="${i}:0">${Object.entries(EQ).map(([k, e]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(e.name)} (${money(e.price)})</option>`).join('')}</select>
+          <select data-qpi="${i}:0">${equipOptions(id)}</select>
           <input type="text" inputmode="numeric" data-qpi="${i}:1" value="${n}" aria-label="How many">
           <button class="btn sm ghost" data-qp-del="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
         <button class="btn sm" data-qp-add="1" style="margin-top:6px">+ Add equipment</button>
@@ -1454,7 +1459,7 @@
           <label class="field"><span>How many</span><input type="text" data-ze="count" maxlength="10" value="${esc(z.count)}"></label></div>
           <div class="section-title" style="margin-top:8px"><span>Equipment in this zone</span>${Array.isArray(z.items) ? '<button class="btn sm ghost" data-lo="autoitems" style="height:24px">↺ Auto</button>' : '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">auto from type + count</span>'}</div>
           <div class="qp-items">${deriveItems(z).map(([id, n], i) => `<div class="qp-row">
-            <select data-zi-item="${i}:0">${Object.entries(EQ).map(([k, e]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(e.name)} (${money(e.price)})</option>`).join('')}</select>
+            <select data-zi-item="${i}:0">${equipOptions(id)}</select>
             <input type="text" inputmode="numeric" data-zi-item="${i}:1" value="${n}" aria-label="How many">
             <button class="btn sm ghost" data-lo="delitem" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
           <div class="tool-row" style="margin:6px 0 10px"><button class="btn sm" data-lo="additem">+ Add equipment</button></div>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12 — v1.8.1 more equipment
+
+- Added to the equipment list (layout zones and the quick planner): Small/Medium/Large/Huge Storage Closets ($150/$225/$300/$500), Locker ($150), Display Cabinet ($250), Halogen Grow Light ($40), Watering Can, Plant Trimmers, Wooden/Metal Square Table, Coffee Table, Floor Lamp and TV.
+- The equipment dropdown is grouped by category: Growing, Lights, Production, Packaging, Mushrooms, Storage, Furniture, Tools. Storage items show their slot count.
+
 ## 2026-12 — v1.8.0 startup cost planner
 
 - 💵 Every Production layout (suggested, yours, crew, and while editing) shows its startup cost: the property (skipped if you ticked "I own this"), equipment, hiring fees, day 1 wages and the first round of supplies (plus mix ingredients if you pick a recipe).

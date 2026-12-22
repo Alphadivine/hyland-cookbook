@@ -51,4 +51,4 @@ Each ingredient first converts effects already in the mix (checked against the m
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 21, 2026 (v1.8.0)_
+_Last updated: December 21, 2026 (v1.8.1)_
