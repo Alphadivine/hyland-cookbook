@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12 — v1.8.2 worker limits
+
+- Worker limits checked against the official patch notes: Storage Unit 1 → 3 (v0.3.6), Docks Warehouse 10 → 12 (v0.4.4), Hyland Manor 12 (v0.4.0f8). Motel 0, Sweatshop 1, Bungalow 5 and Barn 10 are unchanged.
+- Storage Unit layouts now use 3 workers (more pots, stations and beds); Docks Warehouse layouts use 12.
+- Workers now get a Locker ($150) in the cost planner instead of a bed, since lockers replaced beds for employees in v0.3.6.
+- Property tab cards and tips updated with the new limits.
+
 ## 2026-12 — v1.8.1 more equipment
 
 - Added to the equipment list (layout zones and the quick planner): Small/Medium/Large/Huge Storage Closets ($150/$225/$300/$500), Locker ($150), Display Cabinet ($250), Halogen Grow Light ($40), Watering Can, Plant Trimmers, Wooden/Metal Square Table, Coffee Table, Floor Lamp and TV.

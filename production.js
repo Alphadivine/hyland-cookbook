@@ -11,7 +11,7 @@ window.PRODUCTION = {
   ],
   hiring: [
     'Hire at Manny in the Warehouse (Northtown). Each worker has a one-time hiring fee (Cleaner $1,000, Botanist and Handler $1,500, Chemist $2,000) plus a daily wage.',
-    'Every worker needs a bed or locker at the property, and their wage goes in the briefcase there. Pay ahead or they stop working.',
+    'Every worker needs a locker (or a bed in older saves) at the property, and their wage goes inside it. Pay ahead or they stop working.',
     'Assign everything with the Management Clipboard: stations, supply shelves and where output goes. Use station renaming (v0.4.2) to keep it readable.',
     'Workers only work with supplies. Keep a stocked shelf next to every station they run, or set up deliveries to your loading bay.',
   ],
@@ -129,7 +129,7 @@ window.PRODUCTION = {
 
   /* Suggested layouts: one per property per drug. Diagrams are schematic (zones, not exact walls). Grid is 100 × 60.
      warn = shown when the property is a poor fit for that drug. */
-  properties: [{"id": "motel", "name": "Motel Room", "sub": "0 workers · no loading bay", "staff": 0}, {"id": "sweatshop", "name": "Sweatshop", "sub": "1 worker · no loading bay", "staff": 1}, {"id": "storage", "name": "Storage Unit", "sub": "1 worker · 1 loading bay", "staff": 1}, {"id": "bungalow", "name": "Bungalow", "sub": "5 workers · 1 loading bay", "staff": 5}, {"id": "barn", "name": "The Barn", "sub": "10 workers · 2 loading bays", "staff": 10}, {"id": "warehouse", "name": "Docks Warehouse", "sub": "10 workers · 2 loading bays · no sink", "staff": 10}],
+  properties: [{"id":"motel","name":"Motel Room","sub":"0 workers · no loading bay","staff":0},{"id":"sweatshop","name":"Sweatshop","sub":"1 worker · no loading bay","staff":1},{"id":"storage","name":"Storage Unit","sub":"3 workers · 1 loading bay","staff":3},{"id":"bungalow","name":"Bungalow","sub":"5 workers · 1 loading bay","staff":5},{"id":"barn","name":"The Barn","sub":"10 workers · 2 loading bays","staff":10},{"id":"warehouse","name":"Docks Warehouse","sub":"12 workers · 2 loading bays · no sink","staff":12}],
   layouts: [
    {
     "id": "motel:weed",
@@ -456,7 +456,7 @@ window.PRODUCTION = {
       "w": 26,
       "h": 18,
       "kind": "bed",
-      "label": "Worker bed",
+      "label": "Worker locker",
       "count": "1"
      },
      {
@@ -539,7 +539,7 @@ window.PRODUCTION = {
       "w": 24,
       "h": 18,
       "kind": "bed",
-      "label": "Worker bed",
+      "label": "Worker locker",
       "count": "1"
      },
      {
@@ -622,7 +622,7 @@ window.PRODUCTION = {
       "w": 26,
       "h": 18,
       "kind": "bed",
-      "label": "Worker bed",
+      "label": "Worker locker",
       "count": "1"
      }
     ],
@@ -705,7 +705,7 @@ window.PRODUCTION = {
       "w": 22,
       "h": 18,
       "kind": "bed",
-      "label": "Worker bed",
+      "label": "Worker locker",
       "count": "1"
      },
      {
@@ -731,10 +731,10 @@ window.PRODUCTION = {
     "prop": "storage",
     "drug": "weed",
     "name": "Storage Unit",
-    "sub": "1 worker · 1 loading bay",
-    "staff": 1,
-    "focus": "Supply depot + small grow",
-    "note": "Point the loading bay at a large storage rack so supply deliveries land on the shelf. One botanist runs the pots, or swap them for a handler and use this as a depot for your other properties.",
+    "sub": "3 workers · 1 loading bay",
+    "staff": 3,
+    "focus": "Small automated grow + depot",
+    "note": "Point the loading bay at a large storage rack so supply deliveries land on the shelf. Two botanists run 16 pots and a handler bags at the bay.",
     "warn": "",
     "zones": [
      {
@@ -753,7 +753,7 @@ window.PRODUCTION = {
       "h": 36,
       "kind": "grow",
       "label": "Pots + lights",
-      "count": "8"
+      "count": "16"
      },
      {
       "x": 2,
@@ -780,14 +780,19 @@ window.PRODUCTION = {
       "h": 18,
       "kind": "bed",
       "label": "Locker",
-      "count": "1"
+      "count": "3"
      }
     ],
     "staffList": [
      [
       "botanist",
+      2,
+      "8 pots each"
+     ],
+     [
+      "handler",
       1,
-      "The 8 pots (swap for a handler if you use it as a depot)"
+      "Packaging, and restocking from the bay rack"
      ]
     ]
    },
@@ -796,10 +801,10 @@ window.PRODUCTION = {
     "prop": "storage",
     "drug": "meth",
     "name": "Storage Unit",
-    "sub": "1 worker · 1 loading bay",
-    "staff": 1,
+    "sub": "3 workers · 1 loading bay",
+    "staff": 3,
     "focus": "Small automated meth line",
-    "note": "Deliveries of Pseudo, Acid and Phosphorus land on the rack by the bay. One chemist runs two chemistry stations, an oven and a mixer; you bag.",
+    "note": "Deliveries of Pseudo, Acid and Phosphorus land on the rack by the bay. Two chemists run four chemistry stations, two ovens and a mixer; a handler bags.",
     "warn": "",
     "zones": [
      {
@@ -809,7 +814,7 @@ window.PRODUCTION = {
       "h": 17,
       "kind": "chem",
       "label": "Chemistry Stations",
-      "count": "2"
+      "count": "4"
      },
      {
       "x": 50,
@@ -817,8 +822,8 @@ window.PRODUCTION = {
       "w": 48,
       "h": 17,
       "kind": "chem",
-      "label": "Lab Oven",
-      "count": "1"
+      "label": "Lab Ovens",
+      "count": "2"
      },
      {
       "x": 2,
@@ -863,14 +868,19 @@ window.PRODUCTION = {
       "h": 18,
       "kind": "bed",
       "label": "Locker",
-      "count": "1"
+      "count": "3"
      }
     ],
     "staffList": [
      [
       "chemist",
+      2,
+      "4 Chemistry Stations · 2 Lab Ovens + the Mixing Station"
+     ],
+     [
+      "handler",
       1,
-      "2 Chemistry Stations, the Lab Oven and the Mixing Station (4 stations)"
+      "Packaging and restocking from the bay"
      ]
     ]
    },
@@ -879,10 +889,10 @@ window.PRODUCTION = {
     "prop": "storage",
     "drug": "shrooms",
     "name": "Storage Unit",
-    "sub": "1 worker · 1 loading bay",
-    "staff": 1,
+    "sub": "3 workers · 1 loading bay",
+    "staff": 3,
     "focus": "Small cold room",
-    "note": "A closed unit is easy to keep cold. Supplies come in at the bay; one botanist makes spawn and tends the beds.",
+    "note": "A closed unit is easy to keep cold. Supplies come in at the bay; two botanists split spawn and eight beds, a handler bags.",
     "warn": "",
     "zones": [
      {
@@ -892,7 +902,7 @@ window.PRODUCTION = {
       "h": 36,
       "kind": "cold",
       "label": "Mushroom Beds + AC",
-      "count": "4 + 1"
+      "count": "8 + 1"
      },
      {
       "x": 62,
@@ -937,14 +947,19 @@ window.PRODUCTION = {
       "h": 18,
       "kind": "bed",
       "label": "Locker",
-      "count": "1"
+      "count": "3"
      }
     ],
     "staffList": [
      [
       "botanist",
+      2,
+      "One on the Spawn Station + 2 beds, one on the other 6 beds"
+     ],
+     [
+      "handler",
       1,
-      "Spawn Station and the 4 beds"
+      "Packaging"
      ]
     ]
    },
@@ -953,11 +968,11 @@ window.PRODUCTION = {
     "prop": "storage",
     "drug": "cocaine",
     "name": "Storage Unit",
-    "sub": "1 worker · 1 loading bay",
-    "staff": 1,
+    "sub": "3 workers · 1 loading bay",
+    "staff": 3,
     "focus": "Small coke line",
-    "note": "Coca seeds and gasoline come in at the bay. The botanist grows and dries; you run the cauldron and oven.",
-    "warn": "Only one worker, so you run the cauldron and oven yourself. The Barn is much better for coke once you can afford it.",
+    "note": "Coca seeds and gasoline come in at the bay. A botanist grows and dries, a chemist runs the cauldron and oven, a handler bags.",
+    "warn": "Coca grows slowly and 8 pots only fill a cauldron batch every so often. The Barn is much better for coke once you can afford it.",
     "zones": [
      {
       "x": 2,
@@ -966,7 +981,7 @@ window.PRODUCTION = {
       "h": 36,
       "kind": "grow",
       "label": "Pots + lights (coca)",
-      "count": "6"
+      "count": "8"
      },
      {
       "x": 50,
@@ -1029,14 +1044,24 @@ window.PRODUCTION = {
       "h": 18,
       "kind": "bed",
       "label": "Locker",
-      "count": "1"
+      "count": "3"
      }
     ],
     "staffList": [
      [
       "botanist",
       1,
-      "The 6 pots and the Drying Rack"
+      "The 8 pots and the Drying Rack"
+     ],
+     [
+      "chemist",
+      1,
+      "Cauldron and Lab Oven"
+     ],
+     [
+      "handler",
+      1,
+      "Leaves to the cauldron, then packaging"
      ]
     ]
    },
@@ -1111,7 +1136,7 @@ window.PRODUCTION = {
       "w": 30,
       "h": 18,
       "kind": "bed",
-      "label": "Beds / lockers",
+      "label": "Lockers",
       "count": "5"
      },
      {
@@ -1204,7 +1229,7 @@ window.PRODUCTION = {
       "w": 30,
       "h": 18,
       "kind": "bed",
-      "label": "Beds / lockers",
+      "label": "Lockers",
       "count": "5"
      },
      {
@@ -1297,7 +1322,7 @@ window.PRODUCTION = {
       "w": 22,
       "h": 18,
       "kind": "bed",
-      "label": "Beds / lockers",
+      "label": "Lockers",
       "count": "5"
      },
      {
@@ -1404,7 +1429,7 @@ window.PRODUCTION = {
       "w": 30,
       "h": 18,
       "kind": "bed",
-      "label": "Beds / lockers",
+      "label": "Lockers",
       "count": "5"
      },
      {
@@ -1878,8 +1903,8 @@ window.PRODUCTION = {
     "prop": "warehouse",
     "drug": "weed",
     "name": "Docks Warehouse",
-    "sub": "10 workers · 2 loading bays · no sink",
-    "staff": 10,
+    "sub": "12 workers · 2 loading bays · no sink",
+    "staff": 12,
     "focus": "Weed with sprinklers",
     "note": "Rows of pots on sprinklers, racks for quality, and a mixing and packing line at the bays.",
     "warn": "No sink, so watering is the hard part: put a sprinkler on every pot (or use a soil pourer) and keep them topped up. The Barn is easier for weed.",
@@ -1891,7 +1916,7 @@ window.PRODUCTION = {
       "h": 34,
       "kind": "grow",
       "label": "Pots + sprinklers",
-      "count": "32"
+      "count": "40"
      },
      {
       "x": 60,
@@ -1945,7 +1970,7 @@ window.PRODUCTION = {
       "h": 20,
       "kind": "bed",
       "label": "Lockers",
-      "count": "10"
+      "count": "12"
      },
      {
       "x": 76,
@@ -1960,7 +1985,7 @@ window.PRODUCTION = {
     "staffList": [
      [
       "botanist",
-      4,
+      5,
       "8 pots each (one also on the racks)"
      ],
      [
@@ -1970,8 +1995,8 @@ window.PRODUCTION = {
      ],
      [
       "handler",
-      3,
-      "Two on packaging, one restocking"
+      4,
+      "Three on packaging, one restocking"
      ],
      [
       "cleaner",
@@ -1990,10 +2015,10 @@ window.PRODUCTION = {
     "prop": "warehouse",
     "drug": "meth",
     "name": "Docks Warehouse",
-    "sub": "10 workers · 2 loading bays · no sink",
-    "staff": 10,
+    "sub": "12 workers · 2 loading bays · no sink",
+    "staff": 12,
     "focus": "Meth factory + mixing line",
-    "note": "Built for volume: four chemistry stations feeding three ovens, a row of Mk2 mixers, and handlers packing at the bays.",
+    "note": "Built for volume: chemistry stations feeding ovens, a row of Mk2 mixers, a second cook line, and handlers packing at the bays.",
     "warn": "",
     "zones": [
      {
@@ -2066,7 +2091,7 @@ window.PRODUCTION = {
       "h": 20,
       "kind": "bed",
       "label": "Lockers",
-      "count": "10"
+      "count": "12"
      },
      {
       "x": 76,
@@ -2081,13 +2106,13 @@ window.PRODUCTION = {
     "staffList": [
      [
       "chemist",
-      4,
-      "4 Chemistry Stations · 3 Lab Ovens + 1 Mixer · 3 Mixers · the extra line"
+      5,
+      "4 Chemistry Stations · 3 Lab Ovens + 1 Mixer · 3 Mixers · the extra line (2 people)"
      ],
      [
       "handler",
-      4,
-      "Three on packaging, one restocking shelves from the bays"
+      5,
+      "Four on packaging, one restocking shelves from the bays"
      ],
      [
       "cleaner",
@@ -2106,10 +2131,10 @@ window.PRODUCTION = {
     "prop": "warehouse",
     "drug": "shrooms",
     "name": "Docks Warehouse",
-    "sub": "10 workers · 2 loading bays · no sink",
-    "staff": 10,
+    "sub": "12 workers · 2 loading bays · no sink",
+    "staff": 12,
     "focus": "Big cold room",
-    "note": "Section off a cold room with two AC units and sixteen beds; spawn, mix and pack along the far wall.",
+    "note": "Section off a cold room with two AC units and twenty beds; spawn, mix and pack along the far wall.",
     "warn": "No sink here. Check your botanists can keep the beds misted; if they can't, the Barn is the better shroom farm.",
     "zones": [
      {
@@ -2119,7 +2144,7 @@ window.PRODUCTION = {
       "h": 36,
       "kind": "cold",
       "label": "Mushroom Beds + AC",
-      "count": "16 + 2"
+      "count": "20 + 2"
      },
      {
       "x": 64,
@@ -2164,7 +2189,7 @@ window.PRODUCTION = {
       "h": 18,
       "kind": "bed",
       "label": "Lockers",
-      "count": "10"
+      "count": "12"
      },
      {
       "x": 78,
@@ -2179,8 +2204,8 @@ window.PRODUCTION = {
     "staffList": [
      [
       "botanist",
-      4,
-      "One on the spawn stations, three on the beds"
+      5,
+      "One on the spawn stations, four on the beds"
      ],
      [
       "chemist",
@@ -2189,8 +2214,8 @@ window.PRODUCTION = {
      ],
      [
       "handler",
-      3,
-      "Two on packaging, one restocking"
+      4,
+      "Three on packaging, one restocking"
      ],
      [
       "cleaner",
@@ -2209,8 +2234,8 @@ window.PRODUCTION = {
     "prop": "warehouse",
     "drug": "cocaine",
     "name": "Docks Warehouse",
-    "sub": "10 workers · 2 loading bays · no sink",
-    "staff": 10,
+    "sub": "12 workers · 2 loading bays · no sink",
+    "staff": 12,
     "focus": "Coke line with sprinklers",
     "note": "Coca pots on sprinklers, drying racks, two cauldrons and two ovens, with mixing and packing at the bays.",
     "warn": "No sink, so the coca pots need sprinklers (or a soil pourer). The Barn is the better coke farm.",
@@ -2222,7 +2247,7 @@ window.PRODUCTION = {
       "h": 34,
       "kind": "grow",
       "label": "Pots + sprinklers (coca)",
-      "count": "24"
+      "count": "32"
      },
      {
       "x": 54,
@@ -2285,7 +2310,7 @@ window.PRODUCTION = {
       "h": 20,
       "kind": "bed",
       "label": "Lockers",
-      "count": "10"
+      "count": "12"
      },
      {
       "x": 78,
@@ -2300,7 +2325,7 @@ window.PRODUCTION = {
     "staffList": [
      [
       "botanist",
-      3,
+      4,
       "8 pots each (one also on the racks)"
      ],
      [
@@ -2310,8 +2335,8 @@ window.PRODUCTION = {
      ],
      [
       "handler",
-      3,
-      "One moving leaves to the cauldrons, two on packaging"
+      4,
+      "One moving leaves to the cauldrons, three on packaging"
      ],
      [
       "cleaner",

@@ -1,8 +1,13 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.8.1';
+  const APP_VERSION = '1.8.2';
   const WHATS_NEW = [
+    { v: '1.8.2', date: 'Dec 21, 2026', items: [
+      'Worker limits updated from the patch notes: Storage Unit 3 (was 1), Docks Warehouse 12 (was 10), Hyland Manor 12.',
+      'Storage Unit and Docks Warehouse layouts now use the extra workers, with more pots, stations and beds to match.',
+      'The cost planner gives each worker a locker ($150) instead of a bed, since lockers replaced beds in the game.',
+    ]},
     { v: '1.8.1', date: 'Dec 21, 2026', items: [
       'More equipment to add to layouts and the quick planner: storage closets (small to huge), locker, display cabinet, halogen light, watering can, trimmers, tables, lamp and TV.',
       'The equipment dropdown is now grouped by category (Growing, Lights, Production, Packaging, Mushrooms, Storage, Furniture, Tools).',
@@ -681,7 +686,7 @@
     const C = PR.calc, W = Object.fromEntries(PR.workers.map(w => [w.id, w]));
     const items = { ...plan.items };
     const workers = Object.values(plan.staff).reduce((a, b) => a + b, 0);
-    if (plan.auto !== false || plan.autoBeds) { if (workers) items.bed = (items.bed || 0) + workers; if (plan.staff.cleaner) items.trash = (items.trash || 0) + plan.staff.cleaner * 2; }
+    if (plan.auto !== false || plan.autoBeds) { if (workers) items.locker = (items.locker || 0) + workers; if (plan.staff.cleaner) items.trash = (items.trash || 0) + plan.staff.cleaner * 2; }
     const lines = Object.entries(items).filter(([id, q]) => EQ[id] && q > 0).map(([id, q]) => ({ id, name: EQ[id].name, qty: q, price: EQ[id].price, shop: EQ[id].shop }));
     const equipment = lines.reduce((t, l) => t + l.qty * l.price, 0);
     const hires = Object.entries(plan.staff).filter(([, n]) => n > 0).map(([k, n]) => ({ id: 'hire_' + k, name: `Hire ${W[k].name}`, qty: n, price: W[k].fee, shop: 'manny' }));
@@ -742,7 +747,7 @@
         <div class="cost-grid">
           <div class="cost-rows">
             ${row('🏠 Property', c.propPrice, c.prop ? (c.owned ? `${esc(c.prop.name)}: you own it` : c.prop.price ? esc(c.prop.name) : `${esc(c.prop.name)}: ${esc(c.prop.priceText || 'no price')}`) : '')}
-            ${row('🛠️ Equipment', c.equipment, `${c.lines.reduce((t, l) => t + l.qty, 0)} items${c.workers ? `, incl. ${c.workers} bed${c.workers === 1 ? '' : 's'}` : ''}`)}
+            ${row('🛠️ Equipment', c.equipment, `${c.lines.reduce((t, l) => t + l.qty, 0)} items${c.workers ? `, incl. ${c.workers} locker${c.workers === 1 ? '' : 's'}` : ''}`)}
             ${row('🤝 Hiring fees', c.fees, c.workers ? `${c.workers} worker${c.workers === 1 ? '' : 's'}` : 'no workers')}
             ${row('💼 Day 1 wages', c.wages, 'in their briefcases')}
             ${row('🧾 First supplies', c.supplies + c.mixCost, c.units ? `${c.units.toLocaleString()} ${unitName}s${c.mixCost ? ' incl. mixing' : ''}` : 'nothing to produce yet')}
@@ -794,7 +799,7 @@
         <button class="btn sm" data-qp-add="1" style="margin-top:6px">+ Add equipment</button>
         <div class="section-title" style="margin-top:12px"><span>Workers <span class="${tot > cap ? 'over' : ''}">${tot}/${cap}</span></span>${tot > cap ? '<span class="over">over the limit</span>' : ''}</div>
         <div class="qp-staff">${W.map(w => `<label class="field"><span>${w.icon} ${esc(w.name)} <small class="muted">${money(w.fee)} + ${money(w.wage)}/day</small></span><input type="text" inputmode="numeric" data-qps="${w.id}" value="${Q.staff[w.id] || 0}"></label>`).join('')}</div>
-        <div class="muted" style="font-size:12px;margin-top:6px">Beds for each worker (and trash cans for cleaners) are added for you.</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">A locker for each worker (and trash cans for cleaners) is added for you.</div>
         ${renderCost(plan, 'Startup cost for this plan')}
       </section>`;
   }

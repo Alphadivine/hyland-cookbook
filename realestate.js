@@ -1,4 +1,5 @@
 /* Hyland Cookbook — properties and businesses (Schedule I v0.4.x).
+   Employee caps from the official patch notes: Storage Unit 3 (v0.3.6), Hyland Manor 12 (v0.4.0f8), Docks Warehouse 12 (v0.4.4).
    Laundering limits updated for v0.4.7 (Post Office 5k, Car Wash 8k, Taco Ticklers 12k, Hyland Medical added).
    Everything except the Motel, Sweatshop and Manor is bought from Ray's Realty. */
 
@@ -13,10 +14,10 @@ window.REALESTATE = {
       where: 'Upstairs from the Fat Dragon Chinese restaurant',
       desc: 'Your first upgrade from the motel. Cheap and small.',
       tips: ['Fine for a first mixing station and a few grow tents.', 'Outgrow it fast once you can afford the Bungalow.'] },
-    { id: 'storage', name: 'Storage Unit (Stash & Dash)', icon: '📦', price: 5000, pay: 'Card at Ray\'s', employees: 1, bays: 1,
+    { id: 'storage', name: 'Storage Unit (Stash & Dash)', icon: '📦', price: 5000, pay: 'Card at Ray\'s', employees: 3, bays: 1,
       where: 'Northtown, by the parking garage under the overpass',
       desc: 'Small and cheap, but it has a loading bay. Bigger than the motel or sweatshop, smaller than the Bungalow. Added in v0.3.5.',
-      tips: ['You can point its loading bay at a large storage rack, so deliveries land straight on the shelf.', 'Great as a supply depot near the middle of town.', 'Only one employee, so it\'s not a full production base.'] },
+      tips: ['You can point its loading bay at a large storage rack, so deliveries land straight on the shelf.', 'Great as a supply depot near the middle of town.', 'Holds 3 employees since v0.3.6: enough for a small automated line.'] },
     { id: 'bungalow', name: 'Bungalow', icon: '🏠', price: 6000, pay: 'Card at Ray\'s', employees: 5, bays: 1,
       where: 'Bought at Ray\'s Realty',
       desc: 'The first real lab. L-shaped layout with room to plan a proper setup.',
@@ -24,12 +25,12 @@ window.REALESTATE = {
     { id: 'barn', name: 'The Barn', icon: '🌾', price: 25000, pay: 'Card at Ray\'s', employees: 10, bays: 2,
       where: 'Out in the countryside',
       desc: 'Mid-to-late game grow base with lots of floor space. Rural and quiet.',
-      tips: ['Same 10-employee cap as the Warehouse for half the price.', 'Great for big weed and shroom grows.'] },
-    { id: 'warehouse', name: 'Docks Warehouse', icon: '🏭', price: 50000, pay: 'Card at Ray\'s', employees: 10, bays: 2,
+      tips: ['10 employees for half the Docks Warehouse price.', 'Great for big weed and shroom grows.'] },
+    { id: 'warehouse', name: 'Docks Warehouse', icon: '🏭', price: 50000, pay: 'Card at Ray\'s', employees: 12, bays: 2,
       where: 'The Docks',
       desc: 'The biggest production space Ray sells, in a central spot.',
-      tips: ['No built-in sink: plan pot sprinklers, a soil pourer or another water source.', 'Pick it for space and location; the Barn holds just as many employees.'] },
-    { id: 'manor', name: 'Hyland Manor', icon: '🏰', price: null, priceText: 'Story reward', pay: 'Unlocked by the cartel story', employees: null, bays: null,
+      tips: ['No built-in sink: plan pot sprinklers, a soil pourer or another water source.', 'Holds 12 employees since v0.4.4, two more than the Barn, plus the most floor space.'] },
+    { id: 'manor', name: 'Hyland Manor', icon: '🏰', price: null, priceText: 'Story reward', pay: 'Unlocked by the cartel story', employees: 12, bays: null,
       where: 'On the hill at the east edge of the map',
       desc: 'The fanciest property in the game. Added with the Cartel Update (v0.4.0).',
       tips: ['Go to war with the Benzies instead of working for them, then finish their storyline ("Finishing the Job").', 'After the mission, wait a few in-game days for repairs, then check Ray\'s Realty.', 'Has two parking spots for deliveries, but it\'s far from town.'] },
