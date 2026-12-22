@@ -1,8 +1,14 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '1.7.1';
+  const APP_VERSION = '1.8.0';
   const WHATS_NEW = [
+    { v: '1.8.0', date: 'Dec 21, 2026', items: [
+      '💵 Startup cost for every layout in Production: property (skipped if you own it), equipment, hiring fees, day 1 wages and the first round of supplies, all added up.',
+      'Type your cash to see what\'s left or how short you are, and see how many in-game days until it pays for itself.',
+      'A tickable shopping list grouped by shop (Ray\'s, Dan\'s, Oscar, Manny, supplies).',
+      'When editing a layout, set the exact equipment in each zone. Or use the new 📋 Quick setup planner below the layouts without drawing anything.',
+    ]},
     { v: '1.7.1', date: 'Dec 21, 2026', items: [
       'Laundering limits updated for v0.4.7: Post Office $5,000, Car Wash $8,000, Taco Ticklers $12,000 a day.',
       'Added Hyland Medical ($80,000, launders $18,000 a day) to the Property tab, the laundering calculator and the "I own this" list.',
@@ -91,6 +97,8 @@
     owned: store.get('owned', []), dirty: store.get('dirty', 25000),
     prod: store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }),
     cook: store.get('cook', null), compare: store.get('compare', []),
+    setup: store.get('setup', { recipe: '', runs: {}, cash: '' }), setupChecks: store.get('setupChecks', {}),
+    qplan: store.get('qplan', null),
     myLayouts: store.get('myLayouts', {}), crewLayouts: store.get('crewLayoutsCache', []), layoutEdit: null, layoutView: 'mine',
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
@@ -619,6 +627,171 @@
       b.hidden = false;
       $('#patchOk').onclick = () => { store.set('patchSeen', latest.version); b.hidden = true; };
     } catch { /* offline or older Worker */ }
+  }
+
+  /* ---------------- Startup cost planner ---------------- */
+  const EQ = PR.equip;
+  const firstNum = (t) => { const m = String(t || '').match(/\d+/); return m ? +m[0] : 0; };
+  const nums = (t) => (String(t || '').match(/\d+/g) || []).map(Number);
+  // Turn a zone (kind, label, count) into equipment when the user hasn't set it
+  function deriveItems(z) {
+    if (Array.isArray(z.items)) return z.items.filter(r => EQ[r[0]] && +r[1] > 0).map(r => [r[0], +r[1]]);
+    const L = String(z.label || '').toLowerCase(), c = nums(z.count), n = c.length ? Math.max(...c.slice(0, 1)) : (z.kind === 'store' ? 1 : 0);
+    const out = [];
+    switch (z.kind) {
+      case 'grow':
+        if (/spawn/.test(L)) out.push(['spawn', n || 1]);
+        else if (/tent/.test(L)) out.push(['tent', n || 1]);
+        else if (n) { out.push(['pot', n]); if (/sprinkler/.test(L)) out.push(['sprinkler', n]); if (/light/.test(L)) out.push(['light_led', n], ['susp', n]); }
+        break;
+      case 'cold': { const [b = 1, a = 1] = c; out.push(['mbed', b], ['ac', a], ['spray', 1], ['trimmers', 1]); break; }
+      case 'dry': out.push(['dry', n || 1]); break;
+      case 'chem':
+        if (/cauldron/.test(L)) { const [a = 1, b = 0] = c; out.push(['cauldron', a]); if (b || /oven/.test(L)) out.push(['oven', b || a]); }
+        else if (/oven/.test(L) && !/chem/.test(L)) out.push(['oven', n || 1]);
+        else if (/extra|line/.test(L)) { const [a = 1, b = 1] = c; out.push(['chem', a], ['oven', b]); }
+        else out.push(['chem', n || 1]);
+        break;
+      case 'mix': out.push([/mk ?2/.test(L) ? 'mixer2' : 'mixer', n || 1]); break;
+      case 'pack': out.push([/mk ?2|mk ?ii/.test(L) ? 'pack2' : 'pack', n || 1]); break;
+      case 'store': out.push([/large/.test(L) || /shel|rack/.test(L) ? 'rack_l' : 'rack_m', n || 1]); break;
+      default: break; // beds and bays: beds are counted from the workers
+    }
+    return out;
+  }
+  function staffCounts(list) { const o = { botanist: 0, chemist: 0, handler: 0, cleaner: 0 }; (list || []).forEach(([k, n]) => { if (k && o[k] !== undefined) o[k] += Math.max(0, +n || 0); }); return o; }
+  // Build a plan from a layout
+  function planFromLayout(L, base) {
+    const items = {};
+    L.zones.forEach(z => deriveItems(z).forEach(([id, q]) => { items[id] = (items[id] || 0) + q; }));
+    return { key: base.id, prop: base.prop, drug: base.drug, items, staff: staffCounts(L.staffList), auto: true };
+  }
+  function recipesFor(drug, productId) {
+    const prods = drug === 'weed' ? [productId] : DRUG_PRODUCTS[drug];
+    return [{ id: '', name: 'No mix (sell raw)', ings: [], product: productId }]
+      .concat(LIB.filter(m => prods.includes(m.product)).map(m => ({ id: 'lib:' + m.id, name: '📒 ' + m.name, ings: m.ings, product: m.product })))
+      .concat(S.recipes.filter(r => prods.includes(r.product)).map(r => ({ id: 'my:' + r.id, name: '💾 ' + r.name, ings: r.ings, product: r.product })));
+  }
+  function setupCost(plan) {
+    const C = PR.calc, W = Object.fromEntries(PR.workers.map(w => [w.id, w]));
+    const items = { ...plan.items };
+    const workers = Object.values(plan.staff).reduce((a, b) => a + b, 0);
+    if (plan.auto !== false || plan.autoBeds) { if (workers) items.bed = (items.bed || 0) + workers; if (plan.staff.cleaner) items.trash = (items.trash || 0) + plan.staff.cleaner * 2; }
+    const lines = Object.entries(items).filter(([id, q]) => EQ[id] && q > 0).map(([id, q]) => ({ id, name: EQ[id].name, qty: q, price: EQ[id].price, shop: EQ[id].shop }));
+    const equipment = lines.reduce((t, l) => t + l.qty * l.price, 0);
+    const hires = Object.entries(plan.staff).filter(([, n]) => n > 0).map(([k, n]) => ({ id: 'hire_' + k, name: `Hire ${W[k].name}`, qty: n, price: W[k].fee, shop: 'manny' }));
+    const fees = hires.reduce((t, l) => t + l.qty * l.price, 0);
+    const wages = Object.entries(plan.staff).reduce((t, [k, n]) => t + n * W[k].wage, 0);
+    const prop = RE.properties.find(p => p.id === plan.prop);
+    const owned = owns(plan.prop), propPrice = prop && prop.price && !owned ? prop.price : 0;
+    // Production per run
+    const q = (id) => items[id] || 0;
+    const pots = Object.keys(items).filter(id => EQ[id] && EQ[id].grow === 'pot').reduce((t, id) => t + items[id], 0), tents = q('tent');
+    const drug = plan.drug, strain = S.prod.strain;
+    const productId = drug === 'weed' ? strain : PR.chains[drug].product;
+    let units = 0, supplies = 0; const sup = [];
+    if (drug === 'weed') {
+      const plants = pots + tents; units = pots * C.weed.containers.pot + tents * C.weed.containers.tent;
+      const seed = C.weed.seed[strain] || 30;
+      if (plants) { sup.push({ id: 'sup_seed', name: `${G.PRODUCTS[strain].name} seeds`, qty: plants, price: seed, shop: 'supplies' }, { id: 'sup_soil', name: 'Soil', qty: plants, price: PR.soil, shop: 'supplies' }); }
+    } else if (drug === 'cocaine') {
+      const plants = pots + tents, leaves = pots * C.cocaine.containers.pot + tents * C.cocaine.containers.tent, batches = Math.floor(leaves / C.cocaine.leavesPerBatch);
+      units = batches * C.cocaine.batch;
+      if (plants) sup.push({ id: 'sup_coca', name: 'Coca seeds', qty: plants, price: C.cocaine.seed, shop: 'supplies' }, { id: 'sup_soil', name: 'Soil', qty: plants, price: PR.soil, shop: 'supplies' });
+      if (batches) sup.push({ id: 'sup_gas', name: 'Gasoline', qty: batches, price: C.cocaine.gas, shop: 'supplies' });
+    } else if (drug === 'meth') {
+      const b = q('chem'); units = b * C.meth.batch;
+      if (b) sup.push({ id: 'sup_pseudo', name: 'Pseudo (~price)', qty: b, price: C.meth.pseudo, shop: 'supplies' }, { id: 'sup_acid', name: 'Acid', qty: b, price: C.meth.acid, shop: 'supplies' }, { id: 'sup_phos', name: 'Phosphorus', qty: b, price: C.meth.phos, shop: 'supplies' });
+    } else {
+      const b = q('mbed'); units = b * C.shrooms.perBed;
+      if (b) sup.push({ id: 'sup_spore', name: 'Spore Syringe', qty: b, price: 120, shop: 'supplies' }, { id: 'sup_grain', name: 'Grain Bag', qty: b, price: 20, shop: 'supplies' }, { id: 'sup_sub', name: 'Mushroom Substrate', qty: b, price: 60, shop: 'supplies' });
+    }
+    supplies = sup.reduce((t, l) => t + l.qty * l.price, 0);
+    const recs = recipesFor(drug, productId), rec = recs.find(r => r.id === S.setup.recipe) || recs[0];
+    const mixed = E.mix(drug === 'weed' && rec.id === '' ? productId : rec.product, rec.ings);
+    const mixCost = units * mixed.cost;
+    if (mixCost) sup.push({ id: 'sup_mix', name: `Mix ingredients (${rec.ings.length} per unit)`, qty: units, price: mixed.cost, shop: 'supplies' });
+    const startup = propPrice + equipment + fees + wages + supplies + mixCost;
+    const runs = Math.max(0.05, +(S.setup.runs[drug] ?? PR.runsPerDay[drug]) || PR.runsPerDay[drug]);
+    const perRun = units * mixed.price - supplies - mixCost;
+    const daily = perRun * runs - wages;
+    const payback = daily > 0 ? Math.ceil(startup / daily) : null;
+    return { lines, hires, sup, prop, owned, propPrice, equipment, fees, wages, supplies, mixCost, startup, units, price: mixed.price, perRun, runs, daily, payback, recs, rec, workers };
+  }
+  function renderCost(plan, title) {
+    const c = setupCost(plan);
+    const cash = S.setup.cash === '' ? null : +S.setup.cash;
+    const checks = S.setupChecks[plan.key] || {};
+    const shopOrder = ['ray', 'dan', 'oscar', 'manny', 'supplies'];
+    const all = [];
+    if (c.propPrice) all.push({ id: 'prop', name: c.prop.name, qty: 1, price: c.propPrice, shop: 'ray' });
+    all.push(...c.lines, ...c.hires, ...c.sup);
+    const groups = shopOrder.map(k => [k, all.filter(l => l.shop === k)]).filter(([, l]) => l.length);
+    const done = all.filter(l => checks[l.id]).length;
+    const unitName = PR.chains[plan.drug].unit;
+    const row = (label, v, sub) => `<div class="cost-row"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b>${money(v)}</b></div>`;
+    return `<div class="cost-panel" data-cost="${esc(plan.key)}">
+        <div class="cost-head"><div><div class="section-title" style="margin:0">💵 ${esc(title || 'Startup cost')}</div>
+          <div class="muted" style="font-size:12px">Everything to get it running: property, equipment, hiring, day 1 wages and the first round of supplies.</div></div>
+          <div class="cost-total">${money(c.startup)}</div></div>
+        <div class="cost-grid">
+          <div class="cost-rows">
+            ${row('🏠 Property', c.propPrice, c.prop ? (c.owned ? `${esc(c.prop.name)}: you own it` : c.prop.price ? esc(c.prop.name) : `${esc(c.prop.name)}: ${esc(c.prop.priceText || 'no price')}`) : '')}
+            ${row('🛠️ Equipment', c.equipment, `${c.lines.reduce((t, l) => t + l.qty, 0)} items${c.workers ? `, incl. ${c.workers} bed${c.workers === 1 ? '' : 's'}` : ''}`)}
+            ${row('🤝 Hiring fees', c.fees, c.workers ? `${c.workers} worker${c.workers === 1 ? '' : 's'}` : 'no workers')}
+            ${row('💼 Day 1 wages', c.wages, 'in their briefcases')}
+            ${row('🧾 First supplies', c.supplies + c.mixCost, c.units ? `${c.units.toLocaleString()} ${unitName}s${c.mixCost ? ' incl. mixing' : ''}` : 'nothing to produce yet')}
+            <label class="field cash-in"><span>My cash</span><input type="text" inputmode="numeric" data-cash placeholder="How much you have" value="${cash === null ? '' : cash}"></label>
+            ${cash === null ? '' : cash >= c.startup ? `<div class="cash-ok">✅ You can afford it, ${money(cash - c.startup)} left over</div>` : `<div class="cash-short">❌ You're ${money(c.startup - cash)} short</div>`}
+          </div>
+          <div class="cost-pay">
+            <div class="section-title" style="margin:0 0 6px">⏱️ Payback</div>
+            <label class="field"><span>Selling as</span><select data-setup-recipe>${c.recs.map(r => `<option value="${esc(r.id)}" ${r.id === c.rec.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+            <label class="field"><span>Runs per in-game day (your guess)</span><input type="text" inputmode="decimal" data-setup-runs value="${c.runs}"></label>
+            <div class="pay-stats">
+              <div><span>Per run</span><b>${c.units.toLocaleString()} × ${money(c.price)}</b></div>
+              <div><span>Profit / run</span><b class="${c.perRun >= 0 ? 'money' : 'bad'}">${money(c.perRun)}</b></div>
+              <div><span>Profit / day</span><b class="${c.daily >= 0 ? 'money' : 'bad'}">${money(c.daily)}</b><small>after wages</small></div>
+              <div><span>Pays back in</span><b>${c.payback ? `${c.payback} day${c.payback === 1 ? '' : 's'}` : '—'}</b></div>
+            </div>
+            ${c.payback ? '' : `<div class="muted" style="font-size:12.5px;margin-top:6px">${c.units ? "Doesn't pay back at these numbers: wages are more than a day's profit. Add capacity, mix it, or run more per day." : 'Add grow spots, stations or beds to see payback.'}</div>`}
+          </div>
+        </div>
+        <details class="cost-list" ${S.setupOpen === plan.key ? 'open' : ''} data-costlist="${esc(plan.key)}"><summary>🛒 Shopping list <span class="muted">(${done}/${all.length} ticked)</span></summary>
+          ${groups.map(([k, l]) => `<div class="section-title" style="margin-top:10px">${PR.shops[k]}</div><div class="cook-list">${l.map(i => `
+            <label class="cook-item ${checks[i.id] ? 'done' : ''}"><input type="checkbox" data-sck="${esc(plan.key)}|${i.id}" ${checks[i.id] ? 'checked' : ''}>
+              <span class="ci-name">${esc(i.name)}</span><span class="ci-qty">×${(+i.qty).toLocaleString()}</span><span class="ci-cost">${money(i.qty * i.price)}</span></label>`).join('')}</div>`).join('')}
+          ${done ? `<button class="btn sm ghost" data-sckclear="${esc(plan.key)}" style="margin-top:8px">Untick all</button>` : ''}
+        </details>
+        <p class="muted" style="font-size:11.5px;margin:8px 0 0">Prices from the game's shops (Pseudo varies by quality). Payback assumes everything sells; runs per day is a rough guess you can change.</p>
+      </div>`;
+  }
+  // Quick planner (no floor plan)
+  function qplanDefault() { return { prop: S.prod.layout || 'bungalow', items: [['pot', 8], ['mixer', 1], ['pack', 1], ['rack_l', 2]], staff: { botanist: 1, chemist: 0, handler: 0, cleaner: 0 } }; }
+  function renderQuickPlan() {
+    const Q = S.qplan || qplanDefault();
+    const props = PR.properties;
+    const plan = { key: 'quick:' + S.prod.drug, prop: Q.prop, drug: S.prod.drug, items: Object.fromEntries(Object.entries(Q.items.reduce((o, [id, n]) => (o[id] = (o[id] || 0) + (+n || 0), o), {}))), staff: { ...Q.staff }, auto: true };
+    const W = PR.workers;
+    const cap = (props.find(p => p.id === Q.prop) || {}).staff ?? 0, tot = Object.values(Q.staff).reduce((a, b) => a + (+b || 0), 0);
+    return `<h2 class="re-h">📋 Quick setup planner</h2>
+      <p class="muted" style="margin:-4px 0 10px;font-size:13px">No floor plan: pick a property, list the equipment and workers you want, and see what it costs for ${esc(PR.chains[S.prod.drug].name)}.</p>
+      <section class="panel panel-pad">
+        <div class="calc-in" style="margin:0 0 8px">
+          <label class="field"><span>Property</span><select data-qp="prop">${props.map(p => `<option value="${p.id}" ${p.id === Q.prop ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+          <div class="field"><span>&nbsp;</span><button class="btn sm" data-qp-copy="1">⤵️ Copy from the layout above</button></div>
+        </div>
+        <div class="section-title">Equipment</div>
+        <div class="qp-items">${Q.items.map(([id, n], i) => `<div class="qp-row">
+          <select data-qpi="${i}:0">${Object.entries(EQ).map(([k, e]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(e.name)} (${money(e.price)})</option>`).join('')}</select>
+          <input type="text" inputmode="numeric" data-qpi="${i}:1" value="${n}" aria-label="How many">
+          <button class="btn sm ghost" data-qp-del="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
+        <button class="btn sm" data-qp-add="1" style="margin-top:6px">+ Add equipment</button>
+        <div class="section-title" style="margin-top:12px"><span>Workers <span class="${tot > cap ? 'over' : ''}">${tot}/${cap}</span></span>${tot > cap ? '<span class="over">over the limit</span>' : ''}</div>
+        <div class="qp-staff">${W.map(w => `<label class="field"><span>${w.icon} ${esc(w.name)} <small class="muted">${money(w.fee)} + ${money(w.wage)}/day</small></span><input type="text" inputmode="numeric" data-qps="${w.id}" value="${Q.staff[w.id] || 0}"></label>`).join('')}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Beds for each worker (and trash cans for cleaners) are added for you.</div>
+        ${renderCost(plan, 'Startup cost for this plan')}
+      </section>`;
   }
 
   /* ---------------- Mix cards ---------------- */
@@ -1279,8 +1452,14 @@
           <label class="field"><span>Label</span><input type="text" data-ze="label" maxlength="40" value="${esc(z.label)}"></label>
           <div class="calc-in" style="margin:0"><label class="field"><span>Type</span><select data-ze="kind">${kindOpts(z.kind)}</select></label>
           <label class="field"><span>How many</span><input type="text" data-ze="count" maxlength="10" value="${esc(z.count)}"></label></div>
+          <div class="section-title" style="margin-top:8px"><span>Equipment in this zone</span>${Array.isArray(z.items) ? '<button class="btn sm ghost" data-lo="autoitems" style="height:24px">↺ Auto</button>' : '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">auto from type + count</span>'}</div>
+          <div class="qp-items">${deriveItems(z).map(([id, n], i) => `<div class="qp-row">
+            <select data-zi-item="${i}:0">${Object.entries(EQ).map(([k, e]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(e.name)} (${money(e.price)})</option>`).join('')}</select>
+            <input type="text" inputmode="numeric" data-zi-item="${i}:1" value="${n}" aria-label="How many">
+            <button class="btn sm ghost" data-lo="delitem" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
+          <div class="tool-row" style="margin:6px 0 10px"><button class="btn sm" data-lo="additem">+ Add equipment</button></div>
           <button class="btn sm danger" data-lo="delzone">🗑 Remove zone</button>
-        </div>` : `<div class="muted" style="font-size:13px;margin-top:10px">Tap a zone to edit it. Drag to move, drag the corner to resize.</div>`;
+        </div>` : `<div class="muted" style="font-size:13px;margin-top:10px">Tap a zone to edit it. Drag to move, drag the corner to resize. Set the exact equipment per zone to get an accurate startup cost.</div>`;
 
     const staff = edit ? `
         <div class="staff">${L.staffList.map((r, i) => `<div class="staff-edit">
@@ -1312,6 +1491,7 @@
           </div>
         </div>
         <div class="muted" style="font-size:12px;margin-top:10px">Diagrams are schematic: zones and counts, not exact walls.${S.myLayouts[base.id] && signedIn() ? ' Your layouts sync to your other devices.' : ''}</div>
+        ${renderCost(planFromLayout(L, base), edit ? 'Startup cost (updates as you edit)' : 'Startup cost for this layout')}
       </section>
       ${S.crew ? `<div class="section-title" style="margin-top:16px">👥 Crew ${esc(drugName.toLowerCase())} layouts for ${esc(base.name)}</div>
         ${crewList.length ? `<div class="cards">${crewList.map(c => `<article class="card"><div class="card-top"><div><div class="card-title">${esc(c.n)}</div>
@@ -1372,6 +1552,7 @@
       </div>
 
       ${renderLayouts()}
+      ${renderQuickPlan()}
 
       <h2 class="re-h">👷 Workers</h2>
       <div class="cards">${PR.workers.map(w => `<article class="card"><div class="card-top"><div><div class="card-title">${w.icon} ${esc(w.name)}</div><div class="card-sub">${esc(w.cap)}</div></div><div class="card-price"><b>${money(w.wage)}</b><span>per day</span></div></div><p class="card-note">${esc(w.does)}</p></article>`).join('')}</div>
@@ -1407,6 +1588,20 @@
         ed.draft.zones.push({ x: 40, y: 22, w: 20, h: 16, kind: k, label: KIND_NAMES[k], count: '1' });
         ed.sel = ed.draft.zones.length - 1; render();
       }
+      if ((lo === 'additem' || lo === 'delitem' || lo === 'autoitems') && ed && ed.sel >= 0) {
+        const zz = ed.draft.zones[ed.sel];
+        if (lo === 'autoitems') delete zz.items;
+        else { zz.items = deriveItems(zz); if (lo === 'additem') zz.items.push(['rack_l', 1]); else zz.items.splice(+d.i, 1); }
+        render(); return;
+      }
+      if (d.qpCopy || d.qpAdd || d.qpDel !== undefined) {
+        const Q = S.qplan || qplanDefault();
+        if (d.qpCopy) { const L = shownLayout(), base = baseLayout(curKey()), p = planFromLayout(L, base); Q.prop = base.prop; Q.items = Object.entries(p.items); Q.staff = { ...p.staff }; toast('Copied the layout into the planner'); }
+        if (d.qpAdd) Q.items.push(['pot', 1]);
+        if (d.qpDel !== undefined) Q.items.splice(+d.qpDel, 1);
+        S.qplan = Q; store.set('qplan', Q); render(); return;
+      }
+      if (d.sckclear) { delete S.setupChecks[d.sckclear]; store.set('setupChecks', S.setupChecks); render(); return; }
       if (lo === 'delzone' && ed.sel >= 0) { ed.draft.zones.splice(ed.sel, 1); ed.sel = -1; render(); }
       if (lo === 'addstaff') { ed.draft.staffList.push(['botanist', 1, '']); render(); }
       if (lo === 'delstaff') { ed.draft.staffList.splice(+d.i, 1); render(); }
@@ -1447,7 +1642,27 @@
       if (t.dataset.se) { const [i, k] = t.dataset.se.split(':').map(Number); ed.draft.staffList[i][k] = k === 1 ? (+t.value.replace(/[^0-9]/g, '') || 0) : t.value; }
       if (t.hasAttribute('data-lnote')) ed.draft.note = t.value;
     });
-    v.addEventListener('change', (e) => { const t = e.target; if (S.layoutEdit && (t.dataset.ze === 'kind' || t.dataset.ze === 'count' || t.dataset.se)) render(); });
+    v.addEventListener('change', (e) => {
+      const t = e.target, d = t.dataset;
+      if (S.layoutEdit && (d.ze === 'kind' || d.ze === 'count' || d.se)) { render(); return; }
+      if (d.ziItem && S.layoutEdit && S.layoutEdit.sel >= 0) {
+        const zz = S.layoutEdit.draft.zones[S.layoutEdit.sel], [i, k] = d.ziItem.split(':').map(Number);
+        zz.items = deriveItems(zz); if (zz.items[i]) zz.items[i][k] = k ? Math.max(0, Math.min(999, +t.value.replace(/[^0-9]/g, '') || 0)) : t.value;
+        render(); return;
+      }
+      if (d.cash !== undefined) { const n = t.value.replace(/[^0-9]/g, ''); S.setup.cash = n === '' ? '' : +n; store.set('setup', S.setup); render(); return; }
+      if (d.setupRecipe !== undefined) { S.setup.recipe = t.value; store.set('setup', S.setup); render(); return; }
+      if (d.setupRuns !== undefined) { const n = parseFloat(t.value.replace(',', '.')); S.setup.runs[S.prod.drug] = n > 0 ? Math.min(24, n) : PR.runsPerDay[S.prod.drug]; store.set('setup', S.setup); render(); return; }
+      if (d.sck) { const [key, id] = d.sck.split('|'); (S.setupChecks[key] = S.setupChecks[key] || {})[id] = t.checked; store.set('setupChecks', S.setupChecks); S.setupOpen = key; render(); return; }
+      if (d.qp || d.qpi || d.qps) {
+        const Q = S.qplan || qplanDefault();
+        if (d.qp === 'prop') Q.prop = t.value;
+        if (d.qpi) { const [i, k] = d.qpi.split(':').map(Number); Q.items[i][k] = k ? Math.max(0, Math.min(999, +t.value.replace(/[^0-9]/g, '') || 0)) : t.value; }
+        if (d.qps) Q.staff[d.qps] = Math.max(0, Math.min(20, +t.value.replace(/[^0-9]/g, '') || 0));
+        S.qplan = Q; store.set('qplan', Q); render();
+      }
+    });
+    v.addEventListener('toggle', (e) => { const t = e.target; if (t.dataset && t.dataset.costlist) S.setupOpen = t.open ? t.dataset.costlist : null; }, true);
     // Drag and resize zones
     v.addEventListener('pointerdown', (e) => {
       const ed = S.layoutEdit; if (!ed) return;

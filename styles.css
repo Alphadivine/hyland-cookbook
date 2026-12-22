@@ -531,3 +531,34 @@ mark { background: rgba(255, 181, 71, .3); color: inherit; border-radius: 3px; p
 .cmp-eff th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .sheet.wide { width: min(880px, 100%); }
 @media (max-width: 440px) { .statusbar:has(.top-cnt:not([hidden])) .brand-text { display: none; } .top-cnt { padding: 0 7px; } }
+
+/* v1.8 startup cost planner */
+.cost-panel { margin-top: 14px; border: 1px solid rgba(70,209,106,.35); background: rgba(70,209,106,.05); border-radius: 14px; padding: 14px; }
+.cost-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.cost-total { font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--money); white-space: nowrap; }
+.cost-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 760px) { .cost-grid { grid-template-columns: minmax(0, 1fr); } .cost-total { font-size: 22px; } }
+.cost-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cost-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg2); border: 1px solid var(--line); font-size: 14px; }
+.cost-row span { min-width: 0; overflow-wrap: anywhere; }
+.cost-row small { display: block; font-size: 11.5px; color: var(--muted); }
+.cost-row b { font-family: var(--mono); white-space: nowrap; }
+.cash-in { margin-top: 6px; }
+.cash-ok, .cash-short { padding: 8px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 600; }
+.cash-ok { background: rgba(70,209,106,.12); color: #8ff0a9; }
+.cash-short { background: rgba(255,90,90,.12); color: #ff9b9b; }
+.cost-pay { min-width: 0; }
+.pay-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.pay-stats div { border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; background: var(--bg2); min-width: 0; }
+.pay-stats span { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.pay-stats b { font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; }
+.pay-stats small { display: block; font-size: 10.5px; color: var(--dim); }
+.bad { color: var(--red); }
+.cost-list { margin-top: 12px; }
+.cost-list summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.qp-items { display: flex; flex-direction: column; gap: 6px; }
+.qp-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 34px; gap: 6px; align-items: center; }
+.qp-row select, .qp-row input { height: 36px; font-size: 13px; padding: 0 8px; }
+.qp-staff { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .qp-staff { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.qp-staff small { display: block; font-size: 10.5px; }

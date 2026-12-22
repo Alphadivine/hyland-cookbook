@@ -4,13 +4,13 @@
 
 window.PRODUCTION = {
   workers: [
-    { id: 'botanist', name: 'Botanist', icon: '🧑‍🌾', wage: 200, does: 'Plants, waters and harvests pots, tents and coca. Also runs drying racks, mushroom spawn stations and beds.', cap: 'Up to 8 plants each' },
-    { id: 'chemist', name: 'Chemist', icon: '🧑‍🔬', wage: 300, does: 'Runs chemistry stations, lab ovens, cauldrons and mixing stations.', cap: 'Up to 4 stations each' },
-    { id: 'handler', name: 'Handler', icon: '📦', wage: 200, does: 'Packages product and moves items between shelves and stations on the routes you set.', cap: 'A few packaging stations plus routes' },
-    { id: 'cleaner', name: 'Cleaner', icon: '🧹', wage: 100, does: 'Empties the trash cans you assign so the property stays clean.', cap: 'Its assigned trash cans' },
+    { id: 'botanist', name: 'Botanist', icon: '🧑‍🌾', wage: 200, fee: 1500, does: 'Plants, waters and harvests pots, tents and coca. Also runs drying racks, mushroom spawn stations and beds.', cap: 'Up to 8 plants each' },
+    { id: 'chemist', name: 'Chemist', icon: '🧑‍🔬', wage: 300, fee: 2000, does: 'Runs chemistry stations, lab ovens, cauldrons and mixing stations.', cap: 'Up to 4 stations each' },
+    { id: 'handler', name: 'Handler', icon: '📦', wage: 200, fee: 1500, does: 'Packages product and moves items between shelves and stations on the routes you set.', cap: 'A few packaging stations plus routes' },
+    { id: 'cleaner', name: 'Cleaner', icon: '🧹', wage: 100, fee: 1000, does: 'Empties the trash cans you assign so the property stays clean.', cap: 'Its assigned trash cans' },
   ],
   hiring: [
-    'Hire at Manny in the Warehouse (Northtown). Each worker has a one-time hiring fee plus a daily wage.',
+    'Hire at Manny in the Warehouse (Northtown). Each worker has a one-time hiring fee (Cleaner $1,000, Botanist and Handler $1,500, Chemist $2,000) plus a daily wage.',
     'Every worker needs a bed or locker at the property, and their wage goes in the briefcase there. Pay ahead or they stop working.',
     'Assign everything with the Management Clipboard: stations, supply shelves and where output goes. Use station renaming (v0.4.2) to keep it readable.',
     'Workers only work with supplies. Keep a stocked shelf next to every station they run, or set up deliveries to your loading bay.',
@@ -75,6 +75,42 @@ window.PRODUCTION = {
     ['Chemistry Station', 1000, 'Oscar'], ['Lab Oven', 1000, 'Oscar'], ['Mushroom Spawn Station', 1500, 'Oscar'], ['Mushroom Bed', 200, 'Oscar'],
     ['AC Unit', 1800, 'Dan\'s Hardware'], ['Spray Bottle', 15, 'Dan\'s Hardware'],
   ],
+
+  /* Equipment catalog for the startup cost planner. shop: dan = Dan's Hardware, oscar = Oscar (Warehouse, after 6 PM). */
+  shops: { dan: "🔧 Dan's Hardware", oscar: '🏚️ Oscar (Warehouse, after 6 PM)', manny: '🤝 Manny (hiring, Warehouse after 6 PM)', supplies: '🧾 Supplies', ray: "🏠 Ray's Realty" },
+  equip: {
+    tent:      { name: 'Grow Tent', price: 100, shop: 'dan', grow: 'tent' },
+    pot:       { name: 'Plastic Pot', price: 20, shop: 'oscar', grow: 'pot' },
+    pot_moist: { name: 'Moisture-Preserving Pot', price: 50, shop: 'oscar', grow: 'pot' },
+    pot_air:   { name: 'Air Pot', price: 120, shop: 'oscar', grow: 'pot' },
+    light_led: { name: 'LED Grow Light', price: 80, shop: 'oscar' },
+    light_full:{ name: 'Full Spectrum Grow Light', price: 200, shop: 'oscar' },
+    susp:      { name: 'Suspension Rack (holds a light)', price: 40, shop: 'oscar' },
+    sprinkler: { name: 'Pot Sprinkler', price: 200, shop: 'dan' },
+    pourer:    { name: 'Soil Pourer', price: 300, shop: 'dan' },
+    dry:       { name: 'Drying Rack', price: 250, shop: 'oscar' },
+    mixer:     { name: 'Mixing Station', price: 500, shop: 'dan' },
+    mixer2:    { name: 'Mixing Station Mk2', price: 2000, shop: 'oscar' },
+    pack:      { name: 'Packaging Station', price: 100, shop: 'dan' },
+    pack2:     { name: 'Packaging Station Mk II', price: 750, shop: 'dan' },
+    chem:      { name: 'Chemistry Station', price: 1000, shop: 'oscar', meth: 1 },
+    oven:      { name: 'Lab Oven', price: 1000, shop: 'oscar' },
+    cauldron:  { name: 'Cauldron', price: 3000, shop: 'oscar' },
+    press:     { name: 'Brick Press', price: 800, shop: 'oscar' },
+    spawn:     { name: 'Mushroom Spawn Station', price: 1500, shop: 'oscar' },
+    mbed:      { name: 'Mushroom Bed', price: 200, shop: 'oscar', shroom: 1 },
+    ac:        { name: 'AC Unit', price: 1800, shop: 'dan' },
+    spray:     { name: 'Spray Bottle', price: 15, shop: 'dan' },
+    trimmers:  { name: 'Electric Plant Trimmers', price: 50, shop: 'dan' },
+    rack_s:    { name: 'Small Storage Rack', price: 30, shop: 'dan' },
+    rack_m:    { name: 'Medium Storage Rack', price: 45, shop: 'dan' },
+    rack_l:    { name: 'Large Storage Rack', price: 60, shop: 'dan' },
+    bed:       { name: 'Bed', price: 150, shop: 'dan' },
+    trash:     { name: 'Trash Can', price: 25, shop: 'dan' },
+  },
+  // Rough production runs per in-game day, used only for the payback estimate (you can change it in the app).
+  runsPerDay: { weed: 1, meth: 2, shrooms: 1, cocaine: 0.5 },
+  soil: 10,
 
   /* Suggested layouts: one per property per drug. Diagrams are schematic (zones, not exact walls). Grid is 100 × 60.
      warn = shown when the property is a poor fit for that drug. */

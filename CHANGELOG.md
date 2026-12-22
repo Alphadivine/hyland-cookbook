@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 — v1.8.0 startup cost planner
+
+- 💵 Every Production layout (suggested, yours, crew, and while editing) shows its startup cost: the property (skipped if you ticked "I own this"), equipment, hiring fees, day 1 wages and the first round of supplies (plus mix ingredients if you pick a recipe).
+- My cash: type what you have and see what's left or how much you're short.
+- Payback: pick what you're selling (raw, Best Mixes or My Recipes) and a runs-per-day guess to see profit per run, profit per day after wages, and days until it pays for itself.
+- 🛒 Shopping list per layout, grouped by shop (Ray's, Dan's Hardware, Oscar, Manny, supplies), with tick-offs that are kept.
+- Layout editor: each zone now has its own equipment list (auto-filled from its type and count, or set exactly). Beds for workers and trash cans for cleaners are added automatically.
+- 📋 Quick setup planner under the layouts: pick a property, list equipment and workers, and get the same cost breakdown without drawing. Can copy the layout above as a start.
+- Equipment catalog with shop prices (pots, lights, sprinklers, soil pourers, racks, stations, cauldron, brick press, AC, beds, trash cans and more) and worker hiring fees (Cleaner $1,000, Botanist/Handler $1,500, Chemist $2,000).
+- Worker 1.8.0 keeps per-zone equipment on saved and shared layouts. Needs `npx wrangler deploy`.
+
 ## 2026-12 — v1.7.1 laundering limits for v0.4.7
 
 - Laundering limits updated to v0.4.7's patch notes: Post Office $4,000 → $5,000, Car Wash $6,000 → $8,000, Taco Ticklers $8,000 → $12,000 a day.
