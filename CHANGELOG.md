@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12 — v2.1.0 UI/UX pass and game art
+
+- 📱 Phones: Reference and Property moved under a new ⋯ More tab (the bottom bar now has 6 buttons instead of 7). Swipe left or right on a page to move between tabs. The desktop sidebar is unchanged.
+- 🧪 Mix Lab: the floating result bar now hides while the result card, Step by step and Special customers are on screen, so it no longer covers their buttons. Step by step, Recipe tools and Special customers fold away when you tap their titles (remembered per device). Ingredient tiles can be sorted by game order, biggest price boost, cheapest or unlocked first, with an option to hide locked ones.
+- 🗺️ Guide: sections start folded and open when tapped, with Expand all / Collapse all. On phones the section buttons stay pinned at the top while you scroll. Searching, the section buttons and 🔍 results open the right section automatically.
+- 📍 Map: tap a region to zoom in, with bigger pins and the place names under them. Switch regions or go back to the whole map from the buttons above it. Pins on the whole map are bigger on phones.
+- 🔍 Search: with nothing typed, it shows quick jumps (Next steps, Map, My Recipes, shopping list, Compare, Backup) and your last 6 opened results.
+- ↶ Undo instead of "Are you sure?": deleting a recipe, a crew mix or tip, or a shared layout, resetting your layout, and replacing a shopping list you'd started all show a 5-second Undo. Crew deletes only reach the server once the Undo is gone (or when you leave the page).
+- 👋 Getting started checklist for new players (set rank, join crew, save a first mix). It hides itself once all three are done or when you tap ✕.
+- Readability: brighter grey text, bigger buttons on touch screens (36 px), and a Large text option in the ? menu.
+- Crew tab shows loading placeholders instead of "No shared mixes yet" while it first loads.
+- 🖼️ Real game art for 42 pieces of equipment, the 6 skateboards, seeds and supplies (soil, Pseudo, acid, phosphorus, spore syringe, grain and substrate bags). It shows in the Production equipment table, the startup-cost shopping list, the 🍳 Cook list, Property and search. The game files have no car or business art, so those keep their emoji.
+- No Worker change.
+
 ## 2026-12 — v2.0.0 addiction, quality, roadmap, map, quests, search, backup
 
 - 🔁 Addictiveness in the Mix Lab: a bar shows how addictive the current mix is (product base + each effect's addictiveness + 5% for any mix, capped at 100%). Checked against in-game readings (OG Kush + Cuke 39%, Green Crack 34%, meth 60%). New sortable "Addictive" column in the Reference effects table.

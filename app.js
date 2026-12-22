@@ -1,8 +1,16 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
   const WHATS_NEW = [
+    { v: '2.1.0', date: 'December 2026', items: [
+      'On phones, Reference and Property moved under a new ⋯ More tab, and you can swipe left or right to change tabs.',
+      'Mix Lab: the floating result bar no longer covers the result card, Special customers or Step by step. Tap a section title to fold it away, and sort the ingredient tiles by price boost, cost or what you\'ve unlocked.',
+      'Guide sections fold open when you tap them (with Expand all), and the section buttons stay at the top on phones. Tap a region on the map to zoom in with bigger pins and names.',
+      '🔍 Search remembers what you opened and has quick jumps to the map, your recipes, the shopping list and more.',
+      'Deleting a recipe, a crew post or a layout now shows an Undo button instead of an "are you sure?" pop-up.',
+      'Real game art for equipment, supplies and skateboards. Easier-to-read text, bigger buttons on touch screens, and a Large text option in the ? menu.',
+    ] },
     { v: '2.0.0', date: 'Dec 22, 2026', items: [
       '🔁 Addiction in the Mix Lab: see how addictive your mix is (from the game\'s effect values).',
       '⭐ Quality: pick Trash to Heavenly in the special customers panel to see what they\'d pay, plus how to raise quality for each drug.',
@@ -106,7 +114,7 @@
     voted: new Set(store.get('voted', [])),
     crewMixes: store.get('crewMixesCache', []),
     crewTips: store.get('crewTipsCache', []),
-    crewLoaded: false, crewLoading: false, crewError: '',
+    crewLoaded: false, crewLoading: false, crewError: '', pendingDel: new Set(),
     crewTab: 'mixes', crewProduct: 'all', crewSort: 'new',
     libProduct: 'all', libTier: 'all', libSort: 'default', libCanMake: false,
     refTab: 'effects', refQuery: '', refSort: { key: 'mult', dir: -1 },
@@ -120,7 +128,8 @@
     prod: { pseudo: 'std', ...store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }) },
     cook: store.get('cook', null), compare: store.get('compare', []),
     setup: store.get('setup', { recipe: '', runs: {}, cash: '' }), setupChecks: store.get('setupChecks', {}),
-    qplan: store.get('qplan', null), quality: store.get('quality', 'standard'), mapKind: 'all', mapSel: null,
+    qplan: store.get('qplan', null), quality: store.get('quality', 'standard'), mapKind: 'all', mapSel: null, mapZoom: null,
+    fold: store.get('fold', {}), ingSort: store.get('ingSort', { by: 'default', hideLocked: false }), guideOpen: new Set(store.get('guideOpen', [])), textSize: store.get('textSize', 'normal'),
     myLayouts: store.get('myLayouts', {}), crewLayouts: store.get('crewLayoutsCache', []), layoutEdit: null, layoutView: 'mine',
   };
   if (!S.owner) { S.owner = randToken(); store.set('owner', S.owner); }
@@ -170,6 +179,40 @@
     $('#toasts').appendChild(t);
     setTimeout(() => t.remove(), 2600);
   }
+  // Undo toast: the change is already made; Undo puts it back. onCommit runs when the toast times out
+  // (or the page is closed), which is when crew deletes actually go to the server.
+  const PENDING = new Set();
+  function toastUndo(msg, onUndo, onCommit, ms = 5000) {
+    const t = document.createElement('div');
+    t.className = 'toast undo';
+    t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="undo-btn">Undo</button>`;
+    $('#toasts').appendChild(t);
+    let done = false;
+    const finish = (undo) => {
+      if (done) return; done = true; PENDING.delete(finish); t.remove();
+      if (undo) { if (onUndo) onUndo(); } else if (onCommit) onCommit();
+    };
+    t.querySelector('button').onclick = () => finish(true);
+    PENDING.add(finish);
+    setTimeout(() => finish(false), ms);
+  }
+  const flushPending = () => [...PENDING].forEach(f => f(false));
+  window.addEventListener('pagehide', flushPending);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPending(); });
+
+  // Game art for equipment, supplies and skateboards (img/<file>.png), with an emoji fallback.
+  function art(file, size = 22, fb = '') {
+    return `<img class="gi art" src="img/${file}.png" alt="" width="${size}" height="${size}" loading="lazy" data-e="${esc(fb)}" onerror="this.replaceWith(document.createTextNode(this.dataset.e))">`;
+  }
+  const SUP_ART = { sup_soil: 'sup-soil', soil: 'sup-soil', sup_coca: 'seed-coca', coca: 'seed-coca', sup_gas: 'gasoline', gasoline: 'gasoline', sup_pseudo: 'sup-pseudo', pseudo: 'sup-pseudo', sup_acid: 'sup-acid', acid: 'sup-acid', sup_phos: 'sup-phos', phos: 'sup-phos', sup_spore: 'sup-spore', spore: 'sup-spore', sup_grain: 'sup-grain', grain: 'sup-grain', sup_sub: 'sup-substrate', substrate: 'sup-substrate' };
+  function artFor(id, strain, size = 22, fb = '') {
+    if (PR.equip[id]) return art('eq-' + id, size, fb);
+    if (/^sk_/.test(id)) return art(id, size, fb || '🛹');
+    if ((id === 'seed' || id === 'sup_seed') && strain && G.PRODUCTS[strain]) return art('seed-' + strain, size, fb || '🌱');
+    if (SUP_ART[id]) return art(SUP_ART[id], size, fb);
+    return fb;
+  }
+
   async function copy(text, msg = 'Copied') {
     try { await navigator.clipboard.writeText(text); toast(msg); }
     catch { prompt('Copy this:', text); }
@@ -212,12 +255,13 @@
     }
     if (route === 'lab' && params.get('find')) {
       const eff = params.get('find');
-      if (G.EFFECTS[eff]) { S.tool = 'find'; S.finder.targets = [eff]; S.toolResults = null; }
+      if (G.EFFECTS[eff]) { S.tool = 'find'; S.finder.targets = [eff]; S.toolResults = null; if (S.fold.tools) { S.fold.tools = false; store.set('fold', S.fold); } }
       history.replaceState(null, '', '#/lab');
       setTimeout(() => { const el = $('#tools'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
     }
     if (route === 'mixes' && params.get('p')) { S.libProduct = params.get('p'); history.replaceState(null, '', '#/mixes'); }
     $$('#dock a').forEach(a => a.classList.toggle('active', a.dataset.route === route));
+    const more = $('#moreBtn'); if (more) more.classList.toggle('active', route === 'ref' || route === 'estate');
     render();
     if (route === 'crew' && S.crew && !S.crewLoaded && !S.crewLoading) loadCrew();
     if (route === 'prod' && S.crew) loadCrewLayouts();
@@ -228,10 +272,30 @@
     old.replaceWith(v);
     const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, ref: renderRef, prod: renderProd, estate: renderEstate, guide: renderGuide }[S.route];
     v.innerHTML = fn();
+    if (S.slideDir) { v.classList.add(S.slideDir > 0 ? 'slide-l' : 'slide-r'); S.slideDir = 0; }
     bind[S.route] && bind[S.route](v);
     renderRankBtn();
   }
   const bind = {};
+
+  /* ---------------- Folding sections ---------------- */
+  const folded = (k) => !!S.fold[k];
+  const foldChev = (k) => `<span class="fold-chev" aria-hidden="true">${folded(k) ? '▸' : '▾'}</span>`;
+  const foldAttrs = (k) => `data-fold="${k}" role="button" tabindex="0" aria-expanded="${!folded(k)}" title="${folded(k) ? 'Show' : 'Hide'} this section"`;
+
+  /* ---------------- First-run checklist ---------------- */
+  function renderChecklist() {
+    if (store.get('checklistOff', false)) return '';
+    const items = [
+      ['rank', '⭐', 'Set your rank', S.rank !== null || store.get('rankChosen', false)],
+      ['crew', '👥', 'Join the crew', !!S.crew],
+      ['save', '💾', 'Save your first mix', S.recipes.length > 0],
+    ];
+    if (items.every(i => i[3])) { store.set('checklistOff', true); return ''; }
+    const n = items.filter(i => i[3]).length;
+    return `<section class="first-run"><div class="fr-head"><b>👋 Getting started</b><span class="muted">${n}/3 done</span><button class="btn sm ghost" data-fr="dismiss" aria-label="Hide getting started">✕</button></div>
+      <div class="fr-list">${items.map(([k, ic, t, d]) => `<button class="fr-item ${d ? 'done' : ''}" data-fr="${k}" ${d ? 'disabled' : ''}><span class="fr-box">${d ? '✓' : ''}</span>${ic} ${t}</button>`).join('')}</div></section>`;
+  }
 
   /* ---------------- Mix Lab ---------------- */
   function saveLab() { store.set('lab', S.lab); }
@@ -255,11 +319,17 @@
       </button>`;
     }).join('');
 
-    const ingTiles = IIDS.map(id => {
+    const IS = S.ingSort;
+    const deltas = Object.fromEntries(IIDS.map(id => [id, E.value(L.product, E.applyIngredient(r.effects, id).effects).price - r.price]));
+    let ingOrder = IIDS.slice();
+    if (IS.hideLocked && S.rank !== null) ingOrder = ingOrder.filter(id => unlocked(G.INGREDIENTS[id].rank));
+    if (IS.by === 'boost') ingOrder.sort((a, z) => deltas[z] - deltas[a]);
+    else if (IS.by === 'cheap') ingOrder.sort((a, z) => G.INGREDIENTS[a].price - G.INGREDIENTS[z].price);
+    else if (IS.by === 'unlocked') ingOrder.sort((a, z) => (unlocked(G.INGREDIENTS[z].rank) ? 1 : 0) - (unlocked(G.INGREDIENTS[a].rank) ? 1 : 0));
+    const ingTiles = ingOrder.map(id => {
       const ing = G.INGREDIENTS[id];
       const a = E.applyIngredient(r.effects, id);
-      const nv = E.value(L.product, a.effects).price;
-      const d = nv - r.price;
+      const d = deltas[id];
       const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
       const convTxt = a.changes.length ? `converts ${a.changes.length}` : (!a.addedBase && r.effects.length >= 8 ? 'mix is full' : (!a.addedBase ? 'already has it' : ''));
       const title = [
@@ -290,6 +360,7 @@
       <div class="page-head">
         <div><h1>Mix Lab</h1><p>Pick a product, then tap ingredients in the order you'll mix them.</p></div>
       </div>
+      ${renderChecklist()}
       <div class="lab">
         <div class="lab-left">
           <section class="panel panel-pad">
@@ -298,6 +369,12 @@
           </section>
           <section class="panel panel-pad">
             <div class="section-title"><span>Add an ingredient</span><span class="muted hide-sm" style="text-transform:none;letter-spacing:0;font-weight:400">green = how much the sell price changes</span></div>
+            <div class="ing-sort"><label><span>Sort</span><select data-ingsort="by">
+              <option value="default" ${IS.by === 'default' ? 'selected' : ''}>Game order</option>
+              <option value="boost" ${IS.by === 'boost' ? 'selected' : ''}>Biggest price boost</option>
+              <option value="cheap" ${IS.by === 'cheap' ? 'selected' : ''}>Cheapest</option>
+              ${S.rank !== null ? `<option value="unlocked" ${IS.by === 'unlocked' ? 'selected' : ''}>Unlocked first</option>` : ''}
+            </select></label>${S.rank !== null ? `<label class="check"><input type="checkbox" data-ingsort="hideLocked" ${IS.hideLocked ? 'checked' : ''}> Hide locked</label>` : ''}</div>
             <div class="ing-grid">${ingTiles}</div>
           </section>
           ${renderTools()}
@@ -331,7 +408,7 @@
               <button class="btn sm" data-act="compare" ${L.ings.length ? '' : 'disabled'}>⚖️ ${inCompare(L.product, L.ings) ? 'In compare' : 'Compare'}</button>
             </div>
           </section>
-          ${r.steps.length ? `<section class="panel panel-pad"><div class="section-title"><span>Step by step</span>${r.steps.length > 1 ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">drag ⋮⋮ or use ▲▼ to reorder</span>' : ''}</div><div class="steps" id="steps">${steps}</div></section>` : ''}
+          ${r.steps.length ? `<section class="panel panel-pad fold-sec ${folded('steps') ? 'is-folded' : ''}"><div class="section-title fold-title" ${foldAttrs('steps')}><span>${foldChev('steps')} Step by step</span>${r.steps.length > 1 && !folded('steps') ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">drag ⋮⋮ or use ▲▼ to reorder</span>' : ''}</div>${folded('steps') ? '' : `<div class="steps" id="steps">${steps}</div>`}</section>` : ''}
           ${renderSpecialPanel(L.product, r)}
         </aside>
       </div>
@@ -362,8 +439,9 @@
         : `<div class="muted">No recipe found${S.tool === 'find' ? ' with those limits. Try more mixes, fewer effects, or turning off "no bad effects".' : '.'}</div>`;
     }
     return `
-      <section class="panel panel-pad" id="tools">
-        <div class="tabs" role="tablist">
+      <section class="panel panel-pad fold-sec ${folded('tools') ? 'is-folded' : ''}" id="tools">
+        <div class="section-title fold-title" ${foldAttrs('tools')}><span>${foldChev('tools')} 🧰 Recipe tools</span>${folded('tools') ? '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">Find a recipe · Max profit</span>' : ''}</div>
+        ${folded('tools') ? '' : `<div class="tabs" role="tablist">
           <button class="${S.tool === 'find' ? 'on' : ''}" data-tool="find">🎯 Find a recipe</button>
           <button class="${S.tool === 'best' ? 'on' : ''}" data-tool="best">💰 Max profit</button>
         </div>
@@ -387,11 +465,24 @@
               <button class="btn primary" data-run="best">Find best mix</button>
             </div>
             ${results}
-          </div>`}
+          </div>`}`}
       </section>`;
   }
 
+  let miniObs = null;
   bind.lab = (v) => {
+    v.addEventListener('change', (e) => {
+      const k = e.target.dataset && e.target.dataset.ingsort; if (!k) return;
+      S.ingSort = { ...S.ingSort, [k]: k === 'hideLocked' ? e.target.checked : e.target.value };
+      store.set('ingSort', S.ingSort); render();
+    });
+    // Hide the floating result bar while the result column is on screen, so it never covers it.
+    if (miniObs) { miniObs.disconnect(); miniObs = null; }
+    const mb = $('.mini-bar', v), right = $('.lab-right', v);
+    if (mb && right && 'IntersectionObserver' in window) {
+      miniObs = new IntersectionObserver((ents) => { mb.classList.toggle('away', ents[0].isIntersecting); }, { rootMargin: '0px 0px -40px 0px' });
+      miniObs.observe(right);
+    }
     v.onclick = (e) => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.product) { S.lab.product = t.dataset.product; S.prevEffects = []; S.toolResults = null; saveLab(); render(); return; }
@@ -525,9 +616,9 @@
     const old = S.cook;
     const same = old && old.product === product && old.ings.join() === ings.join();
     if (!same) {
-      if (old && Object.values(old.checked || {}).some(Boolean) && !confirm('Replace your current shopping list?')) { openCook(); return; }
       S.cook = { product, ings: ings.slice(), name: name || '', units: store.get('cookUnits', 20), container: 'pot', checked: {} };
       store.set('cook', S.cook); renderTopBtns();
+      if (old && Object.values(old.checked || {}).some(Boolean)) toastUndo('Replaced your shopping list', () => { S.cook = old; store.set('cook', S.cook); renderTopBtns(); if (!$('#modal').hidden) openCook(); toast('Old list is back'); });
     }
     openCook();
   }
@@ -549,7 +640,7 @@
           <div class="cook-sum"><div><span>Shopping</span><b>${money(P.total)}</b></div><div><span>Sells for</span><b class="money">${money(P.value)}</b></div><div><span>Profit</span><b class="money">${money(P.profit)}</b></div></div>
           ${groups.map(([k, l]) => `<div class="section-title" style="margin-top:12px">${SHOPS[k]}</div><div class="cook-list">${l.map(i => `
             <label class="cook-item ${c.checked[i.key] ? 'done' : ''}"><input type="checkbox" data-ck="${i.key}" ${c.checked[i.key] ? 'checked' : ''}>
-              <span class="ci-name">${G.INGREDIENTS[i.key] ? gi(i.key, 20) : i.icon} ${esc(i.name)}</span><span class="ci-qty">×${i.qty.toLocaleString()}</span><span class="ci-cost">${money(i.qty * i.price)}</span></label>`).join('')}</div>`).join('')}
+              <span class="ci-name">${G.INGREDIENTS[i.key] ? gi(i.key, 20) : artFor(i.key, c.product, 20, i.icon)} ${esc(i.name)}</span><span class="ci-qty">×${i.qty.toLocaleString()}</span><span class="ci-cost">${money(i.qty * i.price)}</span></label>`).join('')}</div>`).join('')}
           ${P.notes.map(n => `<p class="muted" style="font-size:12.5px;margin:10px 0 0">${esc(n)}</p>`).join('')}
           <p class="muted" style="font-size:12px;margin:6px 0 0">Base supplies ${money(P.supplies)} + mix ingredients ${money(P.mixCost)}. ${done}/${P.items.length} ticked. Packaging not included.</p>
           <div class="actions"><button class="btn sm ghost" data-ckact="untick">Untick all</button><button class="btn sm danger" data-ckact="delete">Delete list</button><button class="btn primary" data-close>Done</button></div>`;
@@ -790,7 +881,7 @@
         <details class="cost-list" ${S.setupOpen === plan.key ? 'open' : ''} data-costlist="${esc(plan.key)}"><summary>🛒 Shopping list <span class="muted">(${done}/${all.length} ticked)</span></summary>
           ${groups.map(([k, l]) => `<div class="section-title" style="margin-top:10px">${PR.shops[k]}</div><div class="cook-list">${l.map(i => `
             <label class="cook-item ${checks[i.id] ? 'done' : ''}"><input type="checkbox" data-sck="${esc(plan.key)}|${i.id}" ${checks[i.id] ? 'checked' : ''}>
-              <span class="ci-name">${esc(i.name)}</span><span class="ci-qty">×${(+i.qty).toLocaleString()}</span><span class="ci-cost">${money(i.qty * i.price)}</span></label>`).join('')}</div>`).join('')}
+              <span class="ci-name">${artFor(i.id, plan.drug === 'weed' ? (S.prod.strain || 'og-kush') : '', 20)} ${esc(i.name)}</span><span class="ci-qty">×${(+i.qty).toLocaleString()}</span><span class="ci-cost">${money(i.qty * i.price)}</span></label>`).join('')}</div>`).join('')}
           ${done ? `<button class="btn sm ghost" data-sckclear="${esc(plan.key)}" style="margin-top:8px">Untick all</button>` : ''}
         </details>
         <p class="muted" style="font-size:11.5px;margin:8px 0 0">Prices from the game's shops (Pseudo varies by quality). Payback assumes everything sells; runs per day is a rough guess you can change.</p>
@@ -842,8 +933,9 @@
   function renderSpecialPanel(productId, r) {
     const groups = scGroupsFor(productId); if (!groups.length) return '';
     const daily = scDaily();
-    return `<section class="panel panel-pad sc-panel">
-      <div class="section-title"><span>🎪 Special customers</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">what they'd pay for this mix</span></div>
+    if (folded('special')) return `<section class="panel panel-pad sc-panel fold-sec is-folded"><div class="section-title fold-title" ${foldAttrs('special')}><span>${foldChev('special')} 🎪 Special customers</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">${groups.length} group${groups.length === 1 ? '' : 's'}</span></div></section>`;
+    return `<section class="panel panel-pad sc-panel fold-sec">
+      <div class="section-title fold-title" ${foldAttrs('special')}><span>${foldChev('special')} 🎪 Special customers</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">what they'd pay for this mix</span></div>
       ${qualityPicker(productId)}
       <div class="sc-grid">${groups.map(g => {
         const m = scMatches(g, r.effects), pay = scPay(g, r.effects, r.price);
@@ -922,9 +1014,15 @@
         recipeForm('Edit recipe', { product: r.product, ings: r.ings, name: r.name, note: r.note }, (p) => { Object.assign(r, p); saveMe(); render(); toast('Saved'); });
       }
       if (d.rdel) {
-        const r = S.recipes.find(x => x.id === d.rdel); if (!r || !confirm(`Delete "${r.name}" from My Recipes?`)) return;
-        S.recipes = S.recipes.filter(x => x.id !== r.id); if (S.lab.edit?.id === r.id) { delete S.lab.edit; saveLab(); }
-        saveMe(); render(); toast('Deleted');
+        const r = S.recipes.find(x => x.id === d.rdel); if (!r) return;
+        const at = S.recipes.indexOf(r), hadEdit = S.lab.edit?.id === r.id ? S.lab.edit : null;
+        S.recipes = S.recipes.filter(x => x.id !== r.id); if (hadEdit) { delete S.lab.edit; saveLab(); }
+        saveMe(); render();
+        toastUndo(`Deleted "${r.name}"`, () => {
+          if (!S.recipes.some(x => x.id === r.id)) S.recipes.splice(Math.min(at, S.recipes.length), 0, r);
+          if (hadEdit) { S.lab.edit = hadEdit; saveLab(); }
+          saveMe(); render(); toast('Recipe restored');
+        });
       }
       if (d.rshare) { const r = S.recipes.find(x => x.id === d.rshare); if (r) shareToCrew(r.product, r.ings, { name: r.name, note: r.note }); }
       if (t.dataset.load) {
@@ -1068,8 +1166,8 @@
     S.crewLoading = true; S.crewError = ''; if (!quiet && S.route === 'crew') render();
     try {
       const [m, t] = await Promise.all([api('mixes'), api('tips')]);
-      S.crewMixes = (m.items || []).filter(x => G.PRODUCTS[x.p] && x.i.every(i => G.INGREDIENTS[i]));
-      S.crewTips = t.items || [];
+      S.crewMixes = (m.items || []).filter(x => G.PRODUCTS[x.p] && x.i.every(i => G.INGREDIENTS[i]) && !S.pendingDel.has(x.id));
+      S.crewTips = (t.items || []).filter(x => !S.pendingDel.has(x.id));
       store.set('crewMixesCache', S.crewMixes); store.set('crewTipsCache', S.crewTips);
       S.crewLoaded = true;
       loadCrewLayouts();
@@ -1267,8 +1365,11 @@
     const err = (S.crewError ? `<div class="ver-note" style="border-color:#7a3438;color:#ffb0b0">${esc(S.crewError)}</div>` : '')
       + (signedIn() ? '' : `<div class="crew-banner"><div><h3>🔐 Set a passcode</h3><p>Add a passcode so you can sign in on your phone and PC and keep your recipes, rank and posts with you.</p></div><button class="btn primary" data-c="setpass">Set passcode</button></div>`);
     const tabs = `<div class="filters"><div class="tabs"><button class="${S.crewTab === 'mixes' ? 'on' : ''}" data-ct="mixes">🧪 Mixes (${S.crewMixes.length})</button><button class="${S.crewTab === 'tips' ? 'on' : ''}" data-ct="tips">💬 Tips (${S.crewTips.length})</button></div></div>`;
-    if (S.crewTab === 'tips') return head + err + tabs + renderTips();
+    const skel = (n, cls) => `<div class="${cls}">${Array.from({ length: n }, () => '<div class="card skel" aria-hidden="true"><i></i><i></i><i class="s"></i></div>').join('')}</div>`;
+    const waiting = S.crewLoading && !S.crewLoaded;
+    if (S.crewTab === 'tips') return head + err + tabs + (waiting && !S.crewTips.length ? skel(3, 'tips') : renderTips());
 
+    if (waiting && !S.crewMixes.length) return head + err + tabs + skel(4, 'cards') + '<div class="sr-only" role="status">Loading crew mixes…</div>';
     let list = S.crewMixes.filter(m => S.crewProduct === 'all' || m.p === S.crewProduct);
     const val = (m) => E.mix(m.p, m.i);
     const sorts = { new: (a, b) => b.t - a.t, top: (a, b) => (b.v - a.v) || (b.t - a.t), price: (a, b) => val(b).price - val(a).price, profit: (a, b) => val(b).profit - val(a).profit };
@@ -1331,13 +1432,18 @@
           render();
         } catch (err) { t.disabled = false; toast(err.message, true); }
       };
-      const del = async (kind, id, listKey) => {
-        if (!confirm('Delete this for the whole crew?')) return;
-        try {
-          await api(`${kind}/${id}`, { method: 'DELETE' });
-          S[listKey] = S[listKey].filter(x => x.id !== id); S.mine.delete(id); store.set('mine', [...S.mine]);
-          render(); toast('Deleted');
-        } catch (err) { toast(err.message, true); }
+      const del = (kind, id, listKey) => {
+        const item = S[listKey].find(x => x.id === id); if (!item) return;
+        const at = S[listKey].indexOf(item);
+        const putBack = () => { if (!S[listKey].some(x => x.id === id)) S[listKey].splice(Math.min(at, S[listKey].length), 0, item); render(); };
+        S.pendingDel.add(id); S[listKey] = S[listKey].filter(x => x.id !== id); render();
+        toastUndo('Deleted for the crew', () => { S.pendingDel.delete(id); putBack(); }, async () => {
+          try {
+            await api(`${kind}/${id}`, { method: 'DELETE' });
+            S.pendingDel.delete(id); S.mine.delete(id); store.set('mine', [...S.mine]);
+            store.set(listKey === 'crewMixes' ? 'crewMixesCache' : 'crewTipsCache', S[listKey]);
+          } catch (err) { S.pendingDel.delete(id); putBack(); toast(err.message, true); }
+        });
       };
       if (d.vote) vote('mixes', d.vote, 'crewMixes');
       if (d.tvote) vote('tips', d.tvote, 'crewTips');
@@ -1652,7 +1758,7 @@
       <section class="g-section" style="margin-top:14px"><h2>📋 Hiring & running workers</h2><ul>${PR.hiring.map(h => `<li>${esc(h)}</li>`).join('')}</ul></section>
 
       <h2 class="re-h">🛒 Equipment prices</h2>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Price</th><th>Where</th></tr></thead><tbody>${PR.equipment.map(([n, p, w]) => `<tr><td>${esc(n)}</td><td class="mono">${money(p)}</td><td class="muted">${esc(w)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Price</th><th>Where</th></tr></thead><tbody>${PR.equipment.map(([n, p, w]) => `<tr><td>${(() => { const id = Object.keys(PR.equip).find(k => PR.equip[k].name.toLowerCase().startsWith(n.toLowerCase())); return id ? artFor(id, '', 22) + ' ' : ''; })()}${esc(n)}</td><td class="mono">${money(p)}</td><td class="muted">${esc(w)}</td></tr>`).join('')}</tbody></table></div>
       <div class="ver-note" style="margin-top:14px">Times are in-game hours (1 in-game hour ≈ 1 real minute). Yields and times come from community testing and can change between patches. Spot something off? Post a Guide correction in Crew → Tips.</div>`;
   }
   bind.prod = (v) => {
@@ -1673,8 +1779,9 @@
       }
       if (lo === 'toggle') { S.layoutView = S.layoutView === 'mine' ? 'suggested' : 'mine'; render(); }
       if (lo === 'reset') {
-        if (!confirm('Delete your version of this layout and go back to the suggested one?')) return;
-        delete S.myLayouts[curKey()]; store.set('myLayouts', S.myLayouts); saveMe(); render(); toast('Back to the suggested layout');
+        const key = curKey(), mineL = S.myLayouts[key];
+        delete S.myLayouts[key]; store.set('myLayouts', S.myLayouts); saveMe(); render();
+        toastUndo('Back to the suggested layout', () => { S.myLayouts[key] = mineL; store.set('myLayouts', S.myLayouts); saveMe(); render(); toast('Your layout is back'); });
       }
       if (lo === 'addzone') {
         const k = $('#addKind', v).value;
@@ -1718,9 +1825,14 @@
         catch (err) { toast(err.message, true); }
       }
       if (d.cldel) {
-        if (!confirm('Delete this shared layout for the whole crew?')) return;
-        try { await api('layouts/' + d.cldel, { method: 'DELETE' }); S.crewLayouts = S.crewLayouts.filter(x => x.id !== d.cldel); store.set('crewLayoutsCache', S.crewLayouts); render(); toast('Deleted'); }
-        catch (err) { toast(err.message, true); }
+        const id = d.cldel, item = S.crewLayouts.find(x => x.id === id); if (!item) return;
+        const at = S.crewLayouts.indexOf(item);
+        const putBack = () => { if (!S.crewLayouts.some(x => x.id === id)) S.crewLayouts.splice(Math.min(at, S.crewLayouts.length), 0, item); render(); };
+        S.crewLayouts = S.crewLayouts.filter(x => x.id !== id); render();
+        toastUndo('Deleted shared layout', putBack, async () => {
+          try { await api('layouts/' + id, { method: 'DELETE' }); store.set('crewLayoutsCache', S.crewLayouts); }
+          catch (err) { putBack(); toast(err.message, true); }
+        });
       }
     });
     // Editing fields (no re-render while typing)
@@ -1851,7 +1963,7 @@
         <p class="card-note">${esc(c.note)}</p>
         <div class="card-foot">${ownBtn(c.id)}</div>
       </article>`).join('');
-    const boards = `<div class="veh-boards">${RE.skateboards.map(b => `<label class="veh-board ${owns(b.id) ? 'on' : ''}"><input type="checkbox" data-own="${b.id}" ${owns(b.id) ? 'checked' : ''}><span>🛹 ${esc(b.name)}${b.note ? `<small>${esc(b.note)}</small>` : ''}</span><b>${money(b.price)}</b></label>`).join('')}</div>`;
+    const boards = `<div class="veh-boards">${RE.skateboards.map(b => `<label class="veh-board ${owns(b.id) ? 'on' : ''}"><input type="checkbox" data-own="${b.id}" ${owns(b.id) ? 'checked' : ''}><span>${artFor(b.id, '', 30, '🛹')} ${esc(b.name)}${b.note ? `<small>${esc(b.note)}</small>` : ''}</span><b>${money(b.price)}</b></label>`).join('')}</div>`;
     return `<div class="page-head"><div><h1>Real Estate</h1><p>Every property, business and vehicle, and how fast you can clean your cash.</p></div>
         <div class="chips"><span class="chip on" style="--c:#5fd3b0;cursor:default">🏠 ${ownProps.length}/${RE.properties.length} properties</span><span class="chip on" style="--c:#46d16a;cursor:default">💵 ${money(plan.per)}/day laundering</span></div></div>
       ${calc}
@@ -1895,8 +2007,10 @@
         if (rows.length) table = `<div class="tbl-wrap" style="margin-bottom:6px"><table class="tbl"><thead><tr>${sec.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${hl(c, q)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       }
       if (!blocks && !table && !(q && match(sec.title))) return '';
-      return `<section class="g-section" id="g-${sec.id}"><h2><span>${sec.icon}</span>${hl(sec.title, q)}</h2>${table}${blocks}</section>`;
+      const open = !!q || S.guideOpen.has(sec.id);
+      return `<section class="g-section g-fold ${open ? 'open' : ''}" id="g-${sec.id}"><h2 data-gfold="${sec.id}" role="button" tabindex="0" aria-expanded="${open}"><span>${sec.icon}</span>${hl(sec.title, q)}<span class="g-chev" aria-hidden="true">${open ? '▾' : '▸'}</span></h2>${open ? table + blocks : ''}</section>`;
     }).join('');
+    const allOpen = GUIDE.every(sec => S.guideOpen.has(sec.id));
     return `<div class="page-head"><div><h1>Guide</h1><p>Ranks, regions, dealers, suppliers, properties and how to make each product.</p></div>
       <input type="search" id="guideQ" placeholder="Search the guide…" value="${esc(S.guideQuery)}" style="max-width:280px"></div>
       <div class="guide">
@@ -1904,6 +2018,7 @@
         <div>
           ${q ? '' : renderRoadmap() + renderMap()}
           <div class="ver-note">Checked against game patches up to ${G.VERSION}. Schedule I is in Early Access, so things can change. Found something wrong? Post it in <a href="#/crew">Crew → Tips</a> as a Guide correction.</div>
+          ${q ? '' : `<div class="g-foldbar"><span class="muted">Tap a section to open it.</span><button class="btn sm" data-gall="${allOpen ? 'close' : 'open'}">${allOpen ? '▴ Collapse all' : '▾ Expand all'}</button></div>`}
           ${sections || '<div class="empty"><b>No matches</b>Try another word.</div>'}
         </div>
       </div>`;
@@ -1911,14 +2026,29 @@
   bind.guide = (v) => {
     v.addEventListener('click', (e) => {
       const pin = e.target.closest('[data-pin]'); if (pin) { S.mapSel = +pin.dataset.pin; render(); return; }
+      const zm = e.target.closest('[data-mapzoom]'); if (zm) { S.mapZoom = zm.dataset.mapzoom || null; if (!S.mapZoom) S.mapSel = null; render(); const m = $('#g-map'); if (m) m.scrollIntoView({ block: 'start' }); return; }
+      const gf = e.target.closest('[data-gfold]'); if (gf) { if (S.guideQuery.trim()) return; toggleGuide(gf.dataset.gfold); return; }
+      const ga = e.target.closest('[data-gall]'); if (ga) { S.guideOpen = new Set(ga.dataset.gall === 'open' ? GUIDE.map(x => x.id) : []); store.set('guideOpen', [...S.guideOpen]); render(); return; }
       const mk = e.target.closest('[data-mapkind]'); if (mk) { S.mapKind = mk.dataset.mapkind; S.mapSel = null; render(); return; }
       const nx = e.target.closest('[data-nextgo]'); if (nx) { e.preventDefault(); location.hash = nx.dataset.nextgo; return; }
       const a = e.target.closest('[data-goto]'); if (!a) return;
-      e.preventDefault(); const el = document.getElementById(a.dataset.goto); if (el) el.scrollIntoView({ behavior: 'smooth' });
+      e.preventDefault(); openGuideTo(a.dataset.goto);
     });
+    v.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-gfold],[data-pin],[data-mapzoom]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
     const q = $('#guideQ', v);
     q.oninput = () => { S.guideQuery = q.value; const pos = q.selectionStart; render(); const n = $('#guideQ'); n.focus(); n.setSelectionRange(pos, pos); };
   };
+
+  function toggleGuide(id) {
+    if (S.guideOpen.has(id)) S.guideOpen.delete(id); else S.guideOpen.add(id);
+    store.set('guideOpen', [...S.guideOpen]); render();
+  }
+  // Opens a guide section (if it is one) and scrolls to it.
+  function openGuideTo(anchor) {
+    const id = String(anchor || '').replace(/^g-/, '');
+    if (GUIDE.some(x => x.id === id) && !S.guideOpen.has(id)) { S.guideOpen.add(id); store.set('guideOpen', [...S.guideOpen]); if (S.route === 'guide') render(); }
+    setTimeout(() => { const el = document.getElementById(anchor); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+  }
 
   /* ---------------- Roadmap ---------------- */
   function roadmap() {
@@ -1953,18 +2083,35 @@
     const M = window.HYLAND_MAP; if (!M) return '';
     const places = M.places.map((p, i) => ({ ...p, i })).filter(p => S.mapKind === 'all' || p.kind === S.mapKind);
     const locked = (rg) => S.rank !== null && rg.rank !== 'Start' && G.rankIndex(rg.rank) > S.rank;
-    const pins = M.regions.map(rg => {
-      const ps = places.filter(p => p.r === rg.id), cols = Math.max(1, Math.floor((rg.w - 20) / 46));
-      return ps.map((p, k) => { const cx = rg.x + 30 + (k % cols) * 46, cy = rg.y + 66 + Math.floor(k / cols) * 46; return `<g class="pin ${S.mapSel === p.i ? 'sel' : ''}" data-pin="${p.i}" tabindex="0" role="button" aria-label="${esc(p.name)}"><circle cx="${cx}" cy="${cy}" r="19"/><text x="${cx}" y="${cy + 7}" text-anchor="middle" font-size="19">${p.icon}</text></g>`; }).join('');
-    }).join('');
+    const Z = S.mapZoom ? M.regions.find(r => r.id === S.mapZoom) : null;
+    const small = window.innerWidth < 600;
+    let svg;
+    if (Z) {
+      // Zoomed into one region: bigger pins with names under them.
+      const ps = places.filter(p => p.r === Z.id), cw = 150, ch = 118, cols = Math.max(1, Math.floor((Z.w * 1.6 - 20) / cw));
+      const W = Math.max(Z.w * 1.6, Math.min(ps.length, cols) * cw + 20), rows = Math.ceil(ps.length / cols) || 1, H = Math.max(200, 70 + rows * ch);
+      const short = (t) => t.length > 18 ? t.slice(0, 17) + '…' : t;
+      const pins = ps.map((p, k) => { const cx = 10 + cw / 2 + (k % cols) * cw, cy = 100 + Math.floor(k / cols) * ch; return `<g class="pin ${S.mapSel === p.i ? 'sel' : ''}" data-pin="${p.i}" tabindex="0" role="button" aria-label="${esc(p.name)}"><circle cx="${cx}" cy="${cy}" r="30"/><text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="28">${p.icon}</text><text x="${cx}" y="${cy + 56}" text-anchor="middle" class="plabel">${esc(short(p.name))}</text></g>`; }).join('');
+      svg = `<svg viewBox="0 0 ${W} ${H}" class="hmap zoomed" role="img" aria-label="Map of ${esc(Z.name)}">
+        <g class="region ${locked(Z) ? 'locked' : ''}"><rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="18" style="--c:${Z.color}"/><text x="20" y="40" class="rname">${esc(Z.name)}${locked(Z) ? ' 🔒' : ''}</text><text x="${W - 18}" y="40" text-anchor="end" class="rrank">${esc(Z.rank)}</text></g>
+        ${pins || `<text x="${W / 2}" y="${H / 2 + 20}" text-anchor="middle" class="rrank">Nothing of this type here</text>`}</svg>`;
+    } else {
+      const r = small ? 27 : 19, gap = small ? 62 : 46, fs = small ? 27 : 19;
+      const pins = M.regions.map(rg => {
+        const ps = places.filter(p => p.r === rg.id), cols = Math.max(1, Math.floor((rg.w - 20) / gap));
+        return ps.map((p, k) => { const cx = rg.x + 14 + r + (k % cols) * gap, cy = rg.y + 50 + r + Math.floor(k / cols) * gap; return `<g class="pin ${S.mapSel === p.i ? 'sel' : ''}" data-pin="${p.i}" tabindex="0" role="button" aria-label="${esc(p.name)}"><circle cx="${cx}" cy="${cy}" r="${r}"/><text x="${cx}" y="${cy + fs * .37}" text-anchor="middle" font-size="${fs}">${p.icon}</text></g>`; }).join('');
+      }).join('');
+      svg = `<svg viewBox="0 0 1000 690" class="hmap" role="img" aria-label="Simplified map of Hyland Point">
+        <path d="M330 0 C 335 120, 325 230, 332 350 S 330 560, 334 690" class="river"/>
+        ${M.regions.map(rg => `<g class="region ${locked(rg) ? 'locked' : ''}" data-mapzoom="${rg.id}" role="button" tabindex="0" aria-label="Zoom into ${esc(rg.name)}"><rect x="${rg.x}" y="${rg.y}" width="${rg.w}" height="${rg.h}" rx="18" style="--c:${rg.color}"/><text x="${rg.x + 16}" y="${rg.y + 30}" class="rname">${esc(rg.name)}${locked(rg) ? ' 🔒' : ''} <tspan class="rzoom">⤢</tspan></text><text x="${rg.x + rg.w - 14}" y="${rg.y + 30}" text-anchor="end" class="rrank">${esc(rg.rank)}</text></g>`).join('')}
+        ${pins}</svg>`;
+    }
     const sel = S.mapSel !== null ? M.places[S.mapSel] : null, selR = sel ? M.regions.find(r => r.id === sel.r) : null;
     return `<section class="g-section" id="g-map"><h2><span>📍</span>Map of Hyland Point</h2>
       <div class="chips" style="margin-bottom:8px">${Object.entries(MAPK).map(([k, n]) => `<button class="chip ${S.mapKind === k ? 'on' : ''}" data-mapkind="${k}">${n}</button>`).join('')}</div>
-      <div class="map-wrap"><svg viewBox="0 0 1000 690" class="hmap" role="img" aria-label="Simplified map of Hyland Point">
-        <path d="M330 0 C 335 120, 325 230, 332 350 S 330 560, 334 690" class="river"/>
-        ${M.regions.map(rg => `<g class="region ${locked(rg) ? 'locked' : ''}"><rect x="${rg.x}" y="${rg.y}" width="${rg.w}" height="${rg.h}" rx="18" style="--c:${rg.color}"/><text x="${rg.x + 16}" y="${rg.y + 30}" class="rname">${esc(rg.name)}${locked(rg) ? ' 🔒' : ''}</text><text x="${rg.x + rg.w - 14}" y="${rg.y + 30}" text-anchor="end" class="rrank">${esc(rg.rank)}</text></g>`).join('')}
-        ${pins}</svg></div>
-      ${sel ? `<div class="map-detail"><div><b>${sel.icon} ${esc(sel.name)}</b> <span class="muted">· ${esc(selR.name)}${sel.hours ? ' · ' + esc(sel.hours) : ''}</span></div><div>${esc(sel.what)}</div></div>` : '<div class="muted" style="font-size:13px;margin-top:6px">Tap a pin to see what\'s there.</div>'}
+      ${Z ? `<div class="map-zoombar"><button class="btn sm" data-mapzoom="">← Whole map</button><div class="chips">${M.regions.filter(r => r.id !== Z.id).map(r => `<button class="chip" data-mapzoom="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>` : ''}
+      <div class="map-wrap">${svg}</div>
+      ${sel ? `<div class="map-detail"><div><b>${sel.icon} ${esc(sel.name)}</b> <span class="muted">· ${esc(selR.name)}${sel.hours ? ' · ' + esc(sel.hours) : ''}</span></div><div>${esc(sel.what)}</div></div>` : `<div class="muted" style="font-size:13px;margin-top:6px">Tap a pin to see what's there${Z ? '' : ', or a region to zoom in'}.</div>`}
       <p class="muted" style="font-size:12px;margin-top:8px">${esc(M.note)} Not pinned: ${M.unpinned.map(esc).join('; ')}.</p></section>`;
   }
 
@@ -1980,8 +2127,8 @@
     RE.properties.forEach(p => add('🏠', p.name, `Property · ${p.price ? money(p.price) : 'see Ray\'s'}`, '#/estate'));
     RE.businesses.forEach(b => add('💵', b.name, `Business · launders ${money(b.launder)}/day`, '#/estate'));
     RE.vehicles.forEach(c => add('🚗', c.name, `Car · ${money(c.price)}`, '#/estate'));
-    RE.skateboards.forEach(c => add('🛹', c.name, `Skateboard · ${money(c.price)}`, '#/estate'));
-    Object.values(PR.equip).forEach(e => add('🛠️', e.name, `Equipment · ${money(e.price)}`, '#/prod'));
+    RE.skateboards.forEach(c => add(artFor(c.id, '', 22, '🛹'), c.name, `Skateboard · ${money(c.price)}`, '#/estate'));
+    Object.entries(PR.equip).forEach(([id, e]) => add(artFor(id, '', 22, '🛠️'), e.name, `Equipment · ${money(e.price)}`, '#/prod'));
     PR.workers.forEach(w => add(w.icon, w.name, `Worker · ${money(w.fee)} to hire + ${money(w.wage)}/day`, '#/prod'));
     SC.groups.forEach(g => add(g.icon, g.name, `Special customers · ${g.where}`, '#/guide', { goto: 'g-special' }));
     (window.HYLAND_MAP.places).forEach((p, i) => add('📍', p.name, `Map · ${p.what}`, '#/guide', { pin: i }));
@@ -1994,19 +2141,40 @@
       const q = $('#sq', m), out = $('#sres', m);
       const draw = () => {
         const t = q.value.trim().toLowerCase();
-        if (!t) { out.innerHTML = '<div class="muted" style="font-size:13px;padding:8px 2px">Try "zombifying", "veeper", "fungal", "barn" or "pseudo".</div>'; return; }
+        if (!t) {
+          const recent = store.get('recentSearch', []).map(k => idx.findIndex(x => x.title + '|' + x.sub === k)).filter(i => i >= 0);
+          const jumps = [['g-next', '🧭 Next steps'], ['g-map', '📍 Map'], ['mine', '💾 My Recipes'], ...(S.cook ? [['cook', '🛒 Shopping list']] : []), ...(S.compare.length ? [['compare', '⚖️ Compare']] : []), ['backup', '💾 Backup']];
+          out.innerHTML = `<div class="section-title" style="margin:6px 0">Jump to</div><div class="chips">${jumps.map(([k, n]) => `<button class="chip" data-jump="${k}">${n}</button>`).join('')}</div>`
+            + (recent.length ? `<div class="section-title" style="margin:14px 0 4px"><span>Recent</span><button class="btn sm ghost" data-jump="clearrecent" style="height:24px">Clear</button></div>` + recent.map(i => { const x = idx[i]; return `<button class="sres-row" data-si="${i}"><span class="ic">${x.icon}</span><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>`; }).join('')
+              : '<div class="muted" style="font-size:13px;padding:12px 2px 0">Try "zombifying", "veeper", "fungal", "barn" or "pseudo".</div>');
+          return;
+        }
         const words = t.split(/\s+/);
         const hits = idx.map(x => { const hay = x.key + ' ' + ((x.extra && x.extra.text) || '').toLowerCase(); if (!words.every(w => hay.includes(w))) return null; return { x, score: (x.title.toLowerCase().startsWith(t) ? 0 : x.title.toLowerCase().includes(t) ? 1 : 2) }; }).filter(Boolean).sort((a, b) => a.score - b.score).slice(0, 40);
         out.innerHTML = hits.length ? hits.map(({ x }, i) => `<button class="sres-row" data-si="${idx.indexOf(x)}"><span class="ic">${x.icon}</span><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>`).join('') : '<div class="muted" style="padding:8px 2px">Nothing found.</div>';
       };
       q.addEventListener('input', draw); draw(); setTimeout(() => q.focus(), 50);
       out.addEventListener('click', (e) => {
+        const j = e.target.closest('[data-jump]');
+        if (j) {
+          const k = j.dataset.jump;
+          if (k === 'clearrecent') { store.set('recentSearch', []); draw(); return; }
+          close();
+          if (k === 'cook') { openCook(); return; }
+          if (k === 'compare') { openCompare(); return; }
+          if (k === 'backup') { openHelp(false); setTimeout(() => { const b = $('#bkExport'); if (b) b.scrollIntoView({ block: 'center' }); }, 60); return; }
+          if (k === 'mine') { S.libTab = 'mine'; if (location.hash === '#/mixes') render(); else location.hash = '#/mixes'; window.scrollTo({ top: 0 }); return; }
+          S.guideQuery = ''; if (location.hash === '#/guide') render(); else location.hash = '#/guide';
+          setTimeout(() => openGuideTo(k), 120); return;
+        }
         const b = e.target.closest('[data-si]'); if (!b) return;
         const x = idx[+b.dataset.si], ex = x.extra || {}; close();
+        const rk = x.title + '|' + x.sub; store.set('recentSearch', [rk, ...store.get('recentSearch', []).filter(k => k !== rk)].slice(0, 6));
         if (ex.ings) { S.lab = { product: ex.product, ings: ex.ings.slice() }; S.prevEffects = []; saveLab(); }
         else if (ex.product) { S.lab = { product: ex.product, ings: [] }; S.prevEffects = []; saveLab(); }
         if (ex.pin !== undefined) { S.mapSel = ex.pin; S.mapKind = 'all'; S.guideQuery = ''; }
-        if (ex.goto) S.guideQuery = '';
+        if (ex.pin !== undefined) S.mapZoom = null;
+        if (ex.goto) { S.guideQuery = ''; const gid = ex.goto.replace(/^g-/, ''); if (GUIDE.some(g => g.id === gid)) { S.guideOpen.add(gid); store.set('guideOpen', [...S.guideOpen]); } }
         if (location.hash === x.go) render(); else location.hash = x.go;
         setTimeout(() => { const el = document.getElementById(ex.pin !== undefined ? 'g-map' : ex.goto || ''); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0 }); }, 120);
       });
@@ -2059,7 +2227,7 @@
     (m, close) => {
       $('.sheet', m).addEventListener('click', (e) => {
         const t = e.target.closest('[data-rank]'); if (!t) return;
-        S.rank = t.dataset.rank === 'all' ? null : +t.dataset.rank; saveMe();
+        S.rank = t.dataset.rank === 'all' ? null : +t.dataset.rank; store.set('rankChosen', true); saveMe();
         close(); render(); toast(S.rank === null ? 'Showing everything' : 'Rank set to ' + G.RANK_LIST[S.rank]);
       });
     });
@@ -2084,6 +2252,8 @@
         <li>Add it to your phone's home screen: browser menu → <b>Add to Home screen</b>. It works offline too.</li>
       </ul>
       <h2 style="font-size:16px;margin-top:8px">What's new</h2>${news}
+      <h2 style="font-size:16px;margin-top:8px">Aa Text size</h2>
+      <div class="tabs" style="margin:4px 0 6px"><button class="${S.textSize !== 'large' ? 'on' : ''}" data-tsize="normal">Normal</button><button class="${S.textSize === 'large' ? 'on' : ''}" data-tsize="large">Large</button></div>
       <h2 style="font-size:16px;margin-top:8px">💾 Backup</h2>
       <p class="muted" style="font-size:13px;margin:4px 0 8px">Save your recipes, layouts, owned list and settings to a file, or load one back (merges with what's here).</p>
       <div class="tool-row"><button class="btn sm" id="bkExport">⬇️ Export backup</button><label class="btn sm" style="cursor:pointer">⬆️ Import backup<input type="file" id="bkImport" accept="application/json,.json" hidden></label></div>
@@ -2093,8 +2263,72 @@
     const ex = $('#bkExport'), im = $('#bkImport');
     if (ex) ex.onclick = exportBackup;
     if (im) im.onchange = () => { if (im.files[0]) importBackup(im.files[0]); };
+    $$('#modal [data-tsize]').forEach(b => b.onclick = () => { setTextSize(b.dataset.tsize); $$('#modal [data-tsize]').forEach(x => x.classList.toggle('on', x === b)); });
     return seen;
   }
+  function setTextSize(v) { S.textSize = v === 'large' ? 'large' : 'normal'; store.set('textSize', S.textSize); document.body.classList.toggle('big-text', S.textSize === 'large'); }
+
+  /* ---------------- More menu (phones) ---------------- */
+  function openMore() {
+    modal(`<h2>More</h2><div class="more-grid">
+      <a class="more-item" href="#/ref" data-close><span class="app-ico" style="--a:#c77dff;--b:#7b3fd1">📚</span><span><b>Reference</b><small>Every effect, ingredient and product</small></span></a>
+      <a class="more-item" href="#/estate" data-close><span class="app-ico" style="--a:#5fd3b0;--b:#1f8f78">🏠</span><span><b>Property</b><small>Properties, businesses, vehicles, laundering</small></span></a>
+      <button class="more-item" data-more="search"><span class="app-ico" style="--a:#7fa8c9;--b:#3d5f7d">🔍</span><span><b>Search</b><small>Find anything in the app</small></span></button>
+      <button class="more-item" data-more="help"><span class="app-ico" style="--a:#9aa7b5;--b:#56616e">?</span><span><b>Help, backup & text size</b><small>How to use, what's new</small></span></button>
+    </div>
+    <div class="actions"><button class="btn primary" data-close>Close</button></div>`, (m, close) => {
+      m.addEventListener('click', (e) => { const b = e.target.closest('[data-more]'); if (!b) return; close(); if (b.dataset.more === 'search') openSearch(); else openHelp(false); });
+    });
+  }
+
+  /* ---------------- Swipe between tabs (phones) ---------------- */
+  const SWIPE_ORDER = ['lab', 'mixes', 'crew', 'ref', 'prod', 'estate', 'guide'];
+  let sw = null;
+  function noSwipe(el) {
+    if (!el || !el.closest || !el.closest('#view')) return true;
+    for (let n = el; n && n.id !== 'view'; n = n.parentElement) {
+      if (n.matches('input, textarea, select, .mini-bar, .plan, .steps, [data-noswipe]')) return true;
+      if (n.scrollWidth > n.clientWidth + 4) { const ox = getComputedStyle(n).overflowX; if (ox === 'auto' || ox === 'scroll') return true; }
+    }
+    return false;
+  }
+  document.addEventListener('touchstart', (e) => {
+    sw = null;
+    if (window.innerWidth > 900 || e.touches.length !== 1 || !$('#modal').hidden || S.layoutEdit) return;
+    const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target };
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!sw) return; const s0 = sw; sw = null;
+    const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+    if (Date.now() - s0.at > 700 || Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2 || noSwipe(s0.el)) return;
+    const i = SWIPE_ORDER.indexOf(S.route), j = i + (dx < 0 ? 1 : -1);
+    if (j < 0 || j >= SWIPE_ORDER.length) return;
+    S.slideDir = dx < 0 ? 1 : -1; location.hash = '#/' + SWIPE_ORDER[j]; window.scrollTo({ top: 0 });
+  }, { passive: true });
+
+  /* ---------------- Folding + first-run clicks (any tab) ---------------- */
+  document.addEventListener('click', (e) => {
+    const f = e.target.closest && e.target.closest('[data-fold]');
+    if (f && f.closest('#view')) {
+      e.stopPropagation(); const k = f.dataset.fold; S.fold = { ...S.fold, [k]: !S.fold[k] }; store.set('fold', S.fold); render(); return;
+    }
+    const fr = e.target.closest && e.target.closest('[data-fr]');
+    if (fr && fr.closest('#view')) {
+      e.stopPropagation(); const k = fr.dataset.fr;
+      if (k === 'dismiss') { store.set('checklistOff', true); render(); }
+      if (k === 'rank') openRank();
+      if (k === 'crew') location.hash = '#/crew';
+      if (k === 'save') {
+        if (S.lab.ings.length) { const b = $('[data-act="save"]'); if (b) b.click(); }
+        else { const g = $('.ing-grid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('Tap a few ingredients, then 💾 Save'); }
+      }
+    }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    const f = e.target.closest && e.target.closest('[data-fold]');
+    if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.click(); }
+  });
+
   function tickClock() {
     const d = new Date();
     $('#clock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -2104,6 +2338,8 @@
   $('#rankBtn').onclick = openRank;
   $('#helpBtn').onclick = () => openHelp(false);
   $('#searchBtn').onclick = openSearch;
+  $('#moreBtn').onclick = (e) => { e.preventDefault(); openMore(); };
+  setTextSize(S.textSize);
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } });
   $('#cookBtn').onclick = openCook;
   $('#cmpBtn').onclick = openCompare;

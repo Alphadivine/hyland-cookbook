@@ -27,9 +27,10 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Real Estate**: every property and business (price, employees, loading bays, laundering), a laundering calculator, and a synced "I own this" checklist.
 - **Reference**: all 34 effects (value, how to get each one), all 16 ingredients with their conversions, all 7 products.
 - **Guide**: "Your next steps" based on your rank and what you own, a drawn map of Hyland Point with filterable pins, ranks, regions and dealers, how to make each product, quality, suppliers, special customers, properties, and quests & the cartel. Searchable.
-- **Search everything**: 🔍 in the header (Ctrl/Cmd+K) finds effects, ingredients, mixes, places, properties, vehicles and guide sections.
+- **Search everything**: 🔍 in the header (Ctrl/Cmd+K) finds effects, ingredients, mixes, places, properties, vehicles and guide sections, with quick jumps and your recent results.
+- **Phone friendly**: a ⋯ More tab, swipe between tabs, foldable sections, a result bar that stays out of the way, Undo on deletes, and a Large text option.
 - **Backup**: download and restore your recipes, layouts and settings from the ? menu.
-- Real in-game item art for every ingredient and product (falls back to emoji if an image is missing).
+- Real in-game item art for every ingredient, product, piece of equipment, skateboard and supply (falls back to emoji if an image is missing).
 - Installable on phone and PC, works offline (crew sync needs a connection).
 
 ## How the math works
@@ -56,4 +57,4 @@ Each ingredient first converts effects already in the mix (checked against the m
 
 Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item art © TVGS.
 
-_Last updated: December 22, 2026 (v2.0.0)_
+_Last updated: December 22, 2026 (v2.1.0)_

@@ -7,8 +7,8 @@
   --panel3: #2a3542;
   --line: #2f3b49;
   --text: #eef3f7;
-  --muted: #8d9cab;
-  --dim: #5f6d7b;
+  --muted: #a1afbd;
+  --dim: #7a8794;
   --green: #46d16a;
   --green-d: #1f8f45;
   --money: #5ff28a;
@@ -620,3 +620,91 @@ a.next-step[href]:hover { border-color: var(--amber); }
 .sres-row .ic { font-size: 18px; text-align: center; }
 .sres-row small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #sq { width: 100%; }
+
+/* v2.1: UI/UX pass */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* More tab: only on phones */
+.dock .dock-more { display: none; }
+@media (max-width: 900px) {
+  .dock .dock-extra { display: none; }
+  .dock .dock-more { display: flex; }
+}
+.more-grid { display: flex; flex-direction: column; gap: 8px; }
+.more-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); text-decoration: none; text-align: left; cursor: pointer; font: inherit; }
+.more-item:hover { border-color: #4a5a6c; }
+.more-item .app-ico { width: 40px; height: 40px; font-size: 19px; filter: none; }
+.more-item small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+/* Swipe slide-in */
+#view.slide-l { animation: slideL .22s ease-out; }
+#view.slide-r { animation: slideR .22s ease-out; }
+@keyframes slideL { from { opacity: .4; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: .4; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+/* Mini bar hides while the result column is on screen */
+.mini-bar { transition: transform .2s ease, opacity .2s ease; }
+.mini-bar.away { transform: translateY(140%); opacity: 0; pointer-events: none; }
+/* Folding sections */
+.fold-title { cursor: pointer; user-select: none; border-radius: 8px; }
+.fold-title:hover { color: var(--text); }
+.fold-title:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.fold-chev { display: inline-block; width: 14px; color: var(--text); }
+.fold-sec.is-folded { padding-top: 12px; padding-bottom: 12px; }
+.fold-sec.is-folded .fold-title { margin: 0; }
+#tools > .fold-title + .tabs { margin-top: 2px; }
+/* Ingredient sort */
+.ing-sort { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+.ing-sort label:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.ing-sort select { width: auto; height: 32px; padding: 0 28px 0 10px; font-size: 13px; }
+/* First-run checklist */
+.first-run { border: 1px solid rgba(91,168,255,.4); background: rgba(91,168,255,.06); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.fr-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.fr-head .muted { font-size: 13px; flex: 1; }
+.fr-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.fr-item { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; font-size: 14px; }
+.fr-item:hover:not(:disabled) { border-color: var(--blue); }
+.fr-item.done { color: var(--muted); cursor: default; text-decoration: line-through; }
+.fr-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--dim); display: grid; place-items: center; font-size: 12px; color: #06210f; }
+.fr-item.done .fr-box { background: var(--green); border-color: var(--green); }
+/* Undo toasts */
+.toast.undo { pointer-events: auto; display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+.undo-btn { border: 0; background: transparent; color: var(--amber); font: inherit; font-weight: 700; cursor: pointer; padding: 6px 4px; min-height: 32px; }
+/* Crew loading placeholders */
+.card.skel { min-height: 150px; gap: 14px; }
+.card.skel i { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--panel2) 0%, var(--panel3) 50%, var(--panel2) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.card.skel i:first-child { width: 55%; height: 18px; }
+.card.skel i.s { width: 35%; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Guide folding */
+.g-fold h2 { cursor: pointer; margin-bottom: 0; user-select: none; }
+.g-fold.open h2 { margin-bottom: 12px; }
+.g-fold h2:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+.g-chev { margin-left: auto; color: var(--muted); font-size: 16px; }
+.g-fold:not(.open) { padding-top: 14px; padding-bottom: 14px; margin-bottom: 10px; }
+.g-foldbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 13px; }
+@media (max-width: 900px) {
+  .toc { position: sticky; top: 56px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; padding: 8px 0; margin: 0 -2px 8px; background: linear-gradient(var(--bg) 85%, transparent); scrollbar-width: none; }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a { white-space: nowrap; flex: none; }
+  .g-section { scroll-margin-top: 112px; }
+}
+/* Map zoom */
+.hmap .region[data-mapzoom] { cursor: zoom-in; }
+.hmap .region[data-mapzoom]:hover rect { stroke-width: 3; }
+.hmap .rzoom { fill: #8a97a8; font-size: 18px; font-weight: 400; }
+.hmap .plabel { fill: #dfe7ef; font-size: 15px; font-family: inherit; }
+.hmap.zoomed .rname { font-size: 26px; }
+.hmap.zoomed .rrank { font-size: 17px; }
+.map-zoombar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.map-zoombar .chip { height: 30px; font-size: 13px; }
+/* Game art for equipment and skateboards */
+.gi.art { object-fit: contain; vertical-align: middle; }
+.veh-board span .gi.art { margin-right: 4px; }
+/* Bigger tap targets on touch screens */
+@media (pointer: coarse) {
+  .btn.sm { min-height: 36px; }
+  .step .mv .btn { min-width: 36px; }
+  .card-foot .btn.sm, .res-top .btn.sm { min-width: 36px; }
+  .chip { min-height: 36px; }
+}
+/* Large text option: scale page content, not the header, dock or floating bar */
+body.big-text #view > :not(.mini-bar) { zoom: 1.12; }
+body.big-text .modal .sheet { zoom: 1.08; }
