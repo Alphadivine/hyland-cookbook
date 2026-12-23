@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12 — v2.3.0 Customers tab
+
+- 🤝 New **Customers** tab (under ⋯ More on phones) with all 66 customers plus the 4 prologue ones in Serena Flats: region, where they work, quality standards (and the quality that meets them), their 3 favorite effects, how much they like weed, meth, shrooms and cocaine, spending per deal, orders per week, usual order day and time, police chance, and their contacts. Search by name, region or effect, filter by region or "Not mine yet", sort by region, best match for your mix, biggest spenders or name.
+- ✅ **My customer** tick on every card to track who you've won over. Saved on the device and, once the Worker is redeployed, synced with your other devices. Included in backups.
+- 🧪 **Best mix** for any customer: finds the cheapest mixes (up to 6 steps, using what you've unlocked) that hit all their favorite effects, or the best 2 if no mix gets all 3. Pick the product, see which drug types they like, and load the result into the Mix Lab.
+- 👥 Mix Lab: new **Who likes this mix** panel listing the customers whose favorites your current mix hits (dots show how many), with a link to see them all sorted by match.
+- 📍 Map: new **👤 Customers** filter with every customer pinned in their region (✅ for yours). Tap one for their favorites, or zoom into a region to see names.
+- 🔍 Search finds customers by name and opens their card.
+- Lethal is listed as a favorite for 5 customers, but no known mix makes it. The app marks it ⚠️ and leaves it out of the mix finder.
+- Data: Schedule 1 Wiki (Fandom, CC BY-SA), customer pages cross-checked against the region pages (all 66 matched). Randy Caulfield's favorites and one of Chelsey's aren't known yet; 4 customers have no known order schedule.
+- Worker 2.3.0: stores your customer list with your private data. Needs `npx wrangler deploy`.
+
 ## 2026-12 — v2.2.0 property, business and car photos
 
 - 📷 Photos of all 7 properties, 5 businesses and 7 cars, from the Schedule 1 Wiki on Fandom (CC BY-SA). They show across the top of each Property tab card (with an "✅ Owned" tag on what you own), in the map detail box when you tap a property or business pin, and next to each Production layout.
