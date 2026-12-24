@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12 — v2.4.0 Dealers tab: where each drug sells best
+
+- 🧢 New **Dealers** tab (under ⋯ More on phones).
+- **Where each drug sells best:** a heat map of how much each region's customers like weed, meth, shrooms and cocaine, from −1 (hate) to +1 (love), with how many of them like it. Switch to **By money** to rank by what those fans spend in a week. ★ marks the best region for each drug, plus a best-drug column per region. Right now by liking: weed and meth do best in Westville, shrooms in Northtown, cocaine in Uptown.
+- **Dealer planner:** a card for each of the 6 dealers with their region, signing cost, rank and the customers whose contacts unlock them. Pick a drug and get the 10 best customers for it (liking × weekly spend, a small boost for the dealer's own region). Regions above your rank are left out. Filters for "Only my customers" and "Dealer's own region only".
+- **📌 Save plan** keeps a dealer's 10 customers and takes them off the other dealers' lists, since each customer can only have one dealer. Remove single customers or clear a plan (with Undo).
+- **🎯 Find a mix** shows the group's most common favorite effects and sets the Mix Lab recipe finder to the top 3 on the right drug.
+- Search finds dealers. Dealer plans are saved on the device and included in backups (they don't sync between devices).
+- No Worker change.
+
 ## 2026-12 — v2.3.0 Customers tab
 
 - 🤝 New **Customers** tab (under ⋯ More on phones) with all 66 customers plus the 4 prologue ones in Serena Flats: region, where they work, quality standards (and the quality that meets them), their 3 favorite effects, how much they like weed, meth, shrooms and cocaine, spending per deal, orders per week, usual order day and time, police chance, and their contacts. Search by name, region or effect, filter by region or "Not mine yet", sort by region, best match for your mix, biggest spenders or name.

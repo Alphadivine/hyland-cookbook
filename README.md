@@ -25,6 +25,7 @@ A Schedule I companion for you and your crew: a mix calculator, tested best mixe
 - **Share links**: any mix can be shared as a link that opens it in the Mix Lab.
 - **Production**: how to make each drug, a production calculator (plants/batches/workers/profit), a floor-plan layout for every property and drug that you can edit, save to your devices and share with the crew, and a startup cost for each layout (property, equipment, hiring, wages, supplies, payback, shopping list) plus a quick planner without a floor plan.
 - **Customers**: all 66 customers with their favorite effects, standards, drug likes, spending and contacts; track who's yours, find the best mix for any customer, and see who likes your current mix.
+- **Dealers**: a heat map of which drug sells best in each region, and a planner that picks the 10 best customers for each dealer and drug.
 - **Photos**: every property, business and car has a photo (from the Schedule 1 Wiki, CC BY-SA, credited on each photo).
 - **Real Estate**: every property and business (price, employees, loading bays, laundering), a laundering calculator, and a synced "I own this" checklist.
 - **Reference**: all 34 effects (value, how to get each one), all 16 ingredients with their conversions, all 7 products.
@@ -61,4 +62,4 @@ Game data matches Schedule I v0.4.6. Fan-made, not affiliated with TVGS. Item ar
 
 Customer data and property, business and car photos: [Schedule 1 Wiki](https://schedule-1.fandom.com) contributors, [CC BY-SA](https://www.fandom.com/licensing). Sources in `img/photo-credits.txt`.
 
-_Last updated: December 23, 2026 (v2.3.0)_
+_Last updated: December 23, 2026 (v2.4.0)_

@@ -1,8 +1,13 @@
 /* Hyland Cookbook — app */
 (() => {
   'use strict';
-  const APP_VERSION = '2.3.0';
+  const APP_VERSION = '2.4.0';
   const WHATS_NEW = [
+    { v: '2.4.0', date: 'December 2026', items: [
+      '🧢 New Dealers tab (under ⋯ More on phones): a heat map of how much each region likes weed, meth, shrooms and cocaine, by liking or by money, with the best region for each drug.',
+      'Dealer planner: pick a drug for each dealer and get the 10 best customers to give them. Save the plan so nobody ends up on two lists.',
+      '🎯 Find a mix for a dealer\'s group sets the recipe finder to their customers\' top favorite effects.',
+    ] },
     { v: '2.3.0', date: 'December 2026', items: [
       '🤝 New Customers tab (under ⋯ More on phones): all 66 customers with their 3 favorite effects, quality standards, which drug types they like, spending, order days and contacts.',
       'Tick "My customer" to track who you\'ve won over. It syncs to your other devices once the crew server is updated.',
@@ -138,7 +143,7 @@
     prod: { pseudo: 'std', ...store.get('prod', { drug: 'weed', units: 100, container: 'pot', strain: 'og-kush', recipe: '', layout: 'bungalow' }) },
     cook: store.get('cook', null), compare: store.get('compare', []),
     setup: store.get('setup', { recipe: '', runs: {}, cash: '' }), setupChecks: store.get('setupChecks', {}),
-    qplan: store.get('qplan', null), quality: store.get('quality', 'standard'), mapKind: 'all', mapSel: null, mapZoom: null, myCust: store.get('myCustomers', []), cust: store.get('custView', { r: 'all', q: '', notMine: false, sort: 'region' }), custFocus: null,
+    qplan: store.get('qplan', null), quality: store.get('quality', 'standard'), mapKind: 'all', mapSel: null, mapZoom: null, myCust: store.get('myCustomers', []), cust: store.get('custView', { r: 'all', q: '', notMine: false, sort: 'region' }), custFocus: null, dealerPlan: store.get('dealerPlan', {}), dealView: store.get('dealView', { by: 'like', mineOnly: false, homeOnly: false, drug: {} }),
     fold: store.get('fold', {}), ingSort: store.get('ingSort', { by: 'default', hideLocked: false }), guideOpen: new Set(store.get('guideOpen', [])), textSize: store.get('textSize', 'normal'),
     myLayouts: store.get('myLayouts', {}), crewLayouts: store.get('crewLayoutsCache', []), layoutEdit: null, layoutView: 'mine',
   };
@@ -282,7 +287,7 @@
     const h = location.hash.replace(/^#\/?/, '');
     const [path, qs] = h.split('?');
     const params = new URLSearchParams(qs || '');
-    return { route: ['lab', 'mixes', 'crew', 'cust', 'ref', 'prod', 'estate', 'guide'].includes(path) ? path : 'lab', params };
+    return { route: ['lab', 'mixes', 'crew', 'cust', 'deal', 'ref', 'prod', 'estate', 'guide'].includes(path) ? path : 'lab', params };
   }
   function onRoute() {
     const { route, params } = parseHash();
@@ -300,7 +305,7 @@
     }
     if (route === 'mixes' && params.get('p')) { S.libProduct = params.get('p'); history.replaceState(null, '', '#/mixes'); }
     $$('#dock a').forEach(a => a.classList.toggle('active', a.dataset.route === route));
-    const more = $('#moreBtn'); if (more) more.classList.toggle('active', route === 'ref' || route === 'estate' || route === 'cust');
+    const more = $('#moreBtn'); if (more) more.classList.toggle('active', route === 'ref' || route === 'estate' || route === 'cust' || route === 'deal');
     render();
     if (route === 'crew' && S.crew && !S.crewLoaded && !S.crewLoading) loadCrew();
     if (route === 'prod' && S.crew) loadCrewLayouts();
@@ -309,7 +314,7 @@
     const old = $('#view');
     const v = old.cloneNode(false);
     old.replaceWith(v);
-    const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, cust: renderCustomers, ref: renderRef, prod: renderProd, estate: renderEstate, guide: renderGuide }[S.route];
+    const fn = { lab: renderLab, mixes: renderMixes, crew: renderCrew, cust: renderCustomers, deal: renderDealers, ref: renderRef, prod: renderProd, estate: renderEstate, guide: renderGuide }[S.route];
     v.innerHTML = fn();
     if (S.slideDir) { v.classList.add(S.slideDir > 0 ? 'slide-l' : 'slide-r'); S.slideDir = 0; }
     bind[S.route] && bind[S.route](v);
@@ -2210,6 +2215,137 @@
       <button class="btn sm" data-whoall style="margin-top:8px">See all${ms.length > 8 ? ` ${ms.length}` : ''} in Customers →</button></section>`;
   }
 
+  /* ---------------- Dealers ---------------- */
+  const DEALERS = [
+    { id: 'benji', name: 'Benji Coleman', r: 'northtown', rank: 'Start', cost: 500, icon: '🧢' },
+    { id: 'molly', name: 'Molly Presley', r: 'westville', rank: 'Hoodlum I', cost: 1000, icon: '💁' },
+    { id: 'brad', name: 'Brad Crosby', r: 'downtown', rank: 'Hustler I', cost: 2000, icon: '⛺' },
+    { id: 'jane', name: 'Jane Lucero', r: 'docks', rank: 'Enforcer I', cost: 3000, icon: '🚐' },
+    { id: 'wei', name: 'Wei Long', r: 'suburbia', rank: 'Block Boss I', cost: 4000, icon: '🛖' },
+    { id: 'leo', name: 'Leo Rivers', r: 'uptown', rank: 'Baron I', cost: 5000, icon: '⛪' },
+  ];
+  const DEAL_CAP = 10, DRUGS = ['weed', 'meth', 'shrooms', 'cocaine'];
+  const DRUG_LABEL = { weed: '🌿 Weed', meth: '💎 Meth', shrooms: '🍄 Shrooms', cocaine: '❄️ Cocaine' };
+  const weekly = (c) => (c.spend || 0) * (c.orders ? (c.orders[0] + c.orders[1]) / 2 : 2);
+  const dealerLocked = (d) => S.rank !== null && d.rank !== 'Start' && G.rankIndex(d.rank) > S.rank;
+  // How a region feels about each drug: average liking, fans (liking >= 0.2), haters, weekly spend of fans.
+  function regionStats(r) {
+    const L = CU.list.filter(c => c.r === r && c.aff);
+    return Object.fromEntries(DRUGS.map((t, i) => {
+      const fans = L.filter(c => c.aff[i] >= 0.2);
+      return [t, { avg: L.length ? L.reduce((s, c) => s + c.aff[i], 0) / L.length : 0, fans: fans.length, hate: L.filter(c => c.aff[i] <= -0.2).length, n: L.length, money: fans.reduce((s, c) => s + weekly(c), 0) }];
+    }));
+  }
+  const REGION_IDS = () => Object.keys(CU.regions).filter(r => r !== 'serena');
+  function bestRegionFor(t, by) {
+    const rs = REGION_IDS().map(r => [r, regionStats(r)[t]]);
+    return rs.sort((a, b) => (by === 'money' ? b[1].money - a[1].money : b[1].avg - a[1].avg))[0][0];
+  }
+  function bestDrugFor(r, by) { const st = regionStats(r); return DRUGS.slice().sort((a, b) => (by === 'money' ? st[b].money - st[a].money : st[b].avg - st[a].avg))[0]; }
+  function plannedElsewhere(dealerId) { const out = new Set(); Object.entries(S.dealerPlan).forEach(([k, p]) => { if (k !== dealerId) (p.ids || []).forEach(id => out.add(id)); }); return out; }
+  function dealerSuggest(d, drug) {
+    const V = S.dealView, i = DRUGS.indexOf(drug), taken = plannedElsewhere(d.id);
+    return CU.list.filter(c => c.aff && c.r !== 'serena' && !taken.has(c.id) && regionOpen(c.r) && c.aff[i] > 0.05 && (!V.mineOnly || isMyCust(c.id)) && (!V.homeOnly || c.r === d.r))
+      .map(c => ({ c, a: c.aff[i], w: weekly(c), score: c.aff[i] * weekly(c) * (c.r === d.r ? 1.1 : 1) }))
+      .sort((a, b) => b.score - a.score).slice(0, DEAL_CAP);
+  }
+  // Regions above your rank are left out of suggestions (customers you can't reach yet).
+  function regionOpen(r) { const rg = (window.HYLAND_MAP ? HYLAND_MAP.regions : []).find(x => x.id === r); return !rg || S.rank === null || rg.rank === 'Start' || G.rankIndex(rg.rank) <= S.rank; }
+  function groupEffects(ids) {
+    const cnt = {}; ids.forEach(id => (CUBY[id] ? CUBY[id].fav : []).forEach(f => { if (f !== 'lethal') cnt[f] = (cnt[f] || 0) + 1; }));
+    return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  }
+  function heatCell(s, best) {
+    const a = s.avg, col = a >= 0.2 ? '70,209,106' : a <= -0.2 ? '255,107,107' : '150,160,170', alpha = Math.min(0.55, 0.12 + Math.abs(a) * 0.6);
+    return `<td class="heat ${best ? 'best' : ''}" style="background:rgba(${col},${alpha.toFixed(2)})" title="Average liking ${a > 0 ? '+' : ''}${a.toFixed(2)} · ${s.fans} of ${s.n} like it · ${s.hate} dislike · fans spend ~${money(Math.round(s.money))}/week">
+      <b>${best ? '★ ' : ''}${a > 0 ? '+' : ''}${a.toFixed(2)}</b><small>${s.fans}/${s.n} like${S.dealView.by === 'money' ? ` · ${money(Math.round(s.money / 1000))}k/wk` : ''}</small></td>`;
+  }
+  function renderDealers() {
+    const V = S.dealView, by = V.by;
+    const regions = REGION_IDS(), best = Object.fromEntries(DRUGS.map(t => [t, bestRegionFor(t, by)]));
+    const rows = regions.map(r => { const st = regionStats(r), d = DEALERS.find(x => x.r === r); return `<tr><th scope="row">${esc(CU.regions[r])}<small>${d ? esc(d.name) : ''}</small></th>${DRUGS.map(t => heatCell(st[t], best[t] === r)).join('')}<td class="bestdrug">${DRUG_LABEL[bestDrugFor(r, by)]}</td></tr>`; }).join('');
+    const cards = DEALERS.map(d => dealerCard(d)).join('');
+    const planned = Object.values(S.dealerPlan).reduce((n, p) => n + (p.ids || []).length, 0);
+    return `<div class="page-head"><div><h1>Dealers</h1><p>Which drug sells best where, and which customers to give each dealer.</p></div>
+        <div class="chips"><span class="chip on" style="cursor:default">📌 ${planned} customers planned</span></div></div>
+      <section class="panel panel-pad">
+        <div class="section-title"><span>Where each drug sells best</span><div class="tabs" style="margin:0"><button class="${by !== 'money' ? 'on' : ''}" data-dby="like">By liking</button><button class="${by === 'money' ? 'on' : ''}" data-dby="money">By money</button></div></div>
+        <div class="tbl-wrap"><table class="tbl heat-tbl"><thead><tr><th>Region</th>${DRUGS.map(t => `<th>${DRUG_LABEL[t]}</th>`).join('')}<th>Best drug</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">${by === 'money'
+          ? 'By money: how much the customers who like each drug spend in a week (budget × orders). Bigger regions win here.'
+          : 'By liking: the average of how much that region\'s customers like each drug, from −1 (hate) to +1 (love). ★ = best region for that drug.'}
+          Best regions right now: ${DRUGS.map(t => `${DRUG_LABEL[t]} ${esc(CU.regions[best[t]])}`).join(' · ')}.</p>
+      </section>
+      <section class="panel panel-pad" style="margin-top:16px">
+        <div class="section-title"><span>Dealer planner</span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">each dealer takes up to ${DEAL_CAP} customers</span></div>
+        <div class="cu-row" style="margin-bottom:4px">
+          <label class="check"><input type="checkbox" id="dMine" ${V.mineOnly ? 'checked' : ''}> Only my customers</label>
+          <label class="check"><input type="checkbox" id="dHome" ${V.homeOnly ? 'checked' : ''}> Dealer's own region only</label>
+        </div>
+        <p class="muted" style="font-size:12.5px;margin:0">Customers can go to any dealer, but each customer can only have one. Pick a drug for a dealer to get the 10 best customers for it (liking × weekly spend, home region gets a small boost). Regions above your rank are left out. 📌 Save plan to keep a customer off the other dealers' lists.</p>
+      </section>
+      <div class="cards deal-cards" style="margin-top:12px">${cards}</div>
+      <section class="g-section" style="margin-top:16px"><h2>💡 Dealer tips</h2><ul>
+        <li>Give each dealer the drug their customers like, and a mix that hits their favorite effects. Use 🎯 Find a mix for the group's top effects.</li>
+        <li>A dealer only sells what's in their inventory, so stock them with the drug you planned.</li>
+        <li>Dealers keep a cut (about 20%), so customers you can reach yourself pay more if you deliver in person.</li>
+        <li>Unlock a dealer by getting on good terms with one of their contacts (listed on each card).</li>
+      </ul></section>
+      <p class="muted photo-note">Region numbers come from each customer's drug likes on the <a href="https://schedule-1.fandom.com/wiki/Customers" target="_blank" rel="noopener">Schedule 1 Wiki</a> (CC BY-SA). Prologue customers aren't included.</p>`;
+  }
+  function dealerCard(d) {
+    const V = S.dealView, plan = S.dealerPlan[d.id] || {}, drug = (V.drug || {})[d.id] || plan.drug || bestDrugFor(d.r, 'like');
+    const ids = plan.ids || [], hasPlan = ids.length > 0;
+    const sug = dealerSuggest(d, drug), lk = dealerLocked(d);
+    const unlockers = CU.list.filter(c => (c.rel || []).includes(d.name));
+    const list = hasPlan
+      ? ids.map(id => CUBY[id]).filter(Boolean).map(c => { const a = c.aff ? c.aff[DRUGS.indexOf(plan.drug)] : null; return `<div class="dl-row"><button class="dl-name" data-cgo="${c.id}">${isMyCust(c.id) ? '✅ ' : ''}${esc(c.name)}<small>${esc(CU.regions[c.r])}${a !== null ? ' · ' + esc(affWord(a)) + ' ' + plan.drug : ''}</small></button><span class="dl-w">${money(Math.round(weekly(c)))}/wk</span><button class="btn sm ghost" data-dunplan="${d.id}|${c.id}" title="Take off this plan">✕</button></div>`; }).join('')
+      : sug.map(({ c, a, w }) => `<div class="dl-row"><button class="dl-name" data-cgo="${c.id}">${isMyCust(c.id) ? '✅ ' : ''}${esc(c.name)}<small>${esc(CU.regions[c.r])} · ${esc(affWord(a))} ${drug}</small></button><span class="dl-w">${money(Math.round(w))}/wk</span></div>`).join('');
+    const total = (hasPlan ? ids.map(id => CUBY[id]).filter(Boolean).map(weekly) : sug.map(x => x.w)).reduce((s, x) => s + x, 0);
+    const fx = groupEffects(hasPlan ? ids : sug.map(x => x.c.id));
+    return `<article class="card deal-card ${lk ? 'locked' : ''}" id="dl-${d.id}">
+      <div class="card-top"><div><div class="card-title">${d.icon} ${esc(d.name)}${lk ? ' 🔒' : ''}</div><div class="card-sub">${esc(CU.regions[d.r])} · ${money(d.cost)} to sign · ${esc(d.rank)}</div></div></div>
+      ${unlockers.length ? `<div class="cu-contacts"><span class="muted">Unlock via:</span> ${unlockers.map(c => `<button class="chip sm" data-cgo="${c.id}">${isMyCust(c.id) ? '✅ ' : ''}${esc(c.name)}</button>`).join('')}</div>` : ''}
+      <div class="chips">${DRUGS.map(t => `<button class="chip ${t === (hasPlan ? plan.drug : drug) ? 'on' : ''}" data-ddrug="${d.id}|${t}" ${hasPlan ? 'disabled' : ''}>${DRUG_LABEL[t]}</button>`).join('')}</div>
+      <div class="dl-head"><b>${hasPlan ? `📌 Plan: ${ids.length}/${DEAL_CAP} on ${plan.drug}` : `Best ${sug.length} for ${drug}`}</b><span class="muted">~${money(Math.round(total))}/week</span></div>
+      <div class="dl-list">${list || '<div class="muted" style="font-size:13px">Nobody left who likes this. Try another drug, or untick the filters.</div>'}</div>
+      ${fx.length ? `<div class="dl-fx"><span class="muted">Their top effects:</span> ${fx.map(([f, n]) => `<span class="pill" style="--c:${G.EFFECTS[f].color}">${esc(G.EFFECTS[f].name)} <small>×${n}</small></span>`).join('')}</div>` : ''}
+      <div class="card-foot"><div class="left">
+        ${hasPlan ? `<button class="btn sm" data-dclear="${d.id}">Clear plan</button>` : `<button class="btn sm primary" data-dsave="${d.id}|${drug}" ${sug.length ? '' : 'disabled'}>📌 Save plan</button>`}
+        <button class="btn sm" data-dfind="${d.id}|${hasPlan ? plan.drug : drug}" ${fx.length ? '' : 'disabled'}>🎯 Find a mix</button></div></div>
+    </article>`;
+  }
+  bind.deal = (v) => {
+    const setV = (o) => { S.dealView = { ...S.dealView, ...o }; store.set('dealView', S.dealView); render(); };
+    $('#dMine', v).onchange = (e) => setV({ mineOnly: e.target.checked });
+    $('#dHome', v).onchange = (e) => setV({ homeOnly: e.target.checked });
+    const savePlan = () => store.set('dealerPlan', S.dealerPlan);
+    v.addEventListener('click', (e) => {
+      const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+      if (d.dby) setV({ by: d.dby });
+      if (d.cgo) goCustomer(d.cgo);
+      if (d.ddrug) { const [id, drug] = d.ddrug.split('|'); setV({ drug: { ...(S.dealView.drug || {}), [id]: drug } }); }
+      if (d.dsave) {
+        const [id, drug] = d.dsave.split('|'), dl = DEALERS.find(x => x.id === id);
+        S.dealerPlan = { ...S.dealerPlan, [id]: { drug, ids: dealerSuggest(dl, drug).map(x => x.c.id) } }; savePlan(); render(); toast(`Saved ${dl.name}'s plan`);
+      }
+      if (d.dclear) {
+        const id = d.dclear, old = S.dealerPlan[id]; const np = { ...S.dealerPlan }; delete np[id]; S.dealerPlan = np; savePlan(); render();
+        toastUndo('Plan cleared', () => { S.dealerPlan = { ...S.dealerPlan, [id]: old }; savePlan(); render(); });
+      }
+      if (d.dunplan) { const [id, cid] = d.dunplan.split('|'), p = S.dealerPlan[id]; if (!p) return; const ids = p.ids.filter(x => x !== cid); const np = { ...S.dealerPlan }; if (ids.length) np[id] = { ...p, ids }; else delete np[id]; S.dealerPlan = np; savePlan(); render(); }
+      if (d.dfind) {
+        const [id, drug] = d.dfind.split('|'), dl = DEALERS.find(x => x.id === id), p = S.dealerPlan[id];
+        const fx = groupEffects(p && p.ids.length ? p.ids : dealerSuggest(dl, drug).map(x => x.c.id)).slice(0, 3).map(x => x[0]);
+        const prod = Object.keys(G.PRODUCTS).filter(k => G.PRODUCTS[k].type === drug).sort((a, b) => unlocked(G.PRODUCTS[b].rank) - unlocked(G.PRODUCTS[a].rank))[0];
+        if (prod && S.lab.product !== prod) { S.lab = { product: prod, ings: [] }; S.prevEffects = []; saveLab(); }
+        S.tool = 'find'; S.finder.targets = fx; S.toolResults = null; if (S.fold.tools) { S.fold = { ...S.fold, tools: false }; store.set('fold', S.fold); }
+        location.hash = '#/lab'; setTimeout(() => { const el = $('#tools'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+        toast(`Finder set to ${fx.map(f => G.EFFECTS[f].name).join(', ')}: tap Find`);
+      }
+    });
+  };
+
   /* ---------------- Guide ---------------- */
   function hl(text, q) {
     const safe = esc(text);
@@ -2361,6 +2497,7 @@
     RE.businesses.forEach(b => add('💵', b.name, `Business · launders ${money(b.launder)}/day`, '#/estate'));
     RE.vehicles.forEach(c => add('🚗', c.name, `Car · ${money(c.price)}`, '#/estate'));
     RE.skateboards.forEach(c => add(artFor(c.id, '', 22, '🛹'), c.name, `Skateboard · ${money(c.price)}`, '#/estate'));
+    DEALERS.forEach(d => add(d.icon, d.name, `Dealer · ${CU.regions[d.r]} · sells best: ${bestDrugFor(d.r, 'like')}`, '#/deal', { dealer: d.id }));
     CU.list.forEach(c => add('👤', c.name, `Customer · ${CU.regions[c.r]} · ${CU.stdNames[c.std]} · likes ${c.fav.map(f => f === 'lethal' ? 'Lethal' : G.EFFECTS[f].name).join(', ') || '?'}`, '#/cust', { cust: c.id }));
     Object.entries(PR.equip).forEach(([id, e]) => add(artFor(id, '', 22, '🛠️'), e.name, `Equipment · ${money(e.price)}`, '#/prod'));
     PR.workers.forEach(w => add(w.icon, w.name, `Worker · ${money(w.fee)} to hire + ${money(w.wage)}/day`, '#/prod'));
@@ -2407,6 +2544,7 @@
         if (ex.ings) { S.lab = { product: ex.product, ings: ex.ings.slice() }; S.prevEffects = []; saveLab(); }
         else if (ex.product) { S.lab = { product: ex.product, ings: [] }; S.prevEffects = []; saveLab(); }
         if (ex.cust) { goCustomer(ex.cust); return; }
+        if (ex.dealer) { if (location.hash === '#/deal') render(); else location.hash = '#/deal'; setTimeout(() => { const el = document.getElementById('dl-' + ex.dealer); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); } }, 150); return; }
         if (ex.pin !== undefined) { S.mapSel = ex.pin; S.mapKind = 'all'; S.guideQuery = ''; }
         if (ex.pin !== undefined) S.mapZoom = null;
         if (ex.goto) { S.guideQuery = ''; const gid = ex.goto.replace(/^g-/, ''); if (GUIDE.some(g => g.id === gid)) { S.guideOpen.add(gid); store.set('guideOpen', [...S.guideOpen]); } }
@@ -2417,7 +2555,7 @@
   }
 
   /* ---------------- Backup ---------------- */
-  const BACKUP_KEYS = ['recipes', 'myLayouts', 'owned', 'myCustomers', 'custView', 'rank', 'lab', 'prod', 'setup', 'setupChecks', 'qplan', 'cook', 'cookUnits', 'compare', 'quality'];
+  const BACKUP_KEYS = ['recipes', 'myLayouts', 'owned', 'myCustomers', 'custView', 'dealerPlan', 'dealView', 'rank', 'lab', 'prod', 'setup', 'setupChecks', 'qplan', 'cook', 'cookUnits', 'compare', 'quality'];
   function exportBackup() {
     const data = { app: 'hyland-cookbook', version: APP_VERSION, saved: new Date().toISOString(), data: {} };
     BACKUP_KEYS.forEach(k => { const v = store.get(k, undefined); if (v !== undefined) data.data[k] = v; });
@@ -2509,6 +2647,7 @@
       <a class="more-item" href="#/ref" data-close><span class="app-ico" style="--a:#c77dff;--b:#7b3fd1">📚</span><span><b>Reference</b><small>Every effect, ingredient and product</small></span></a>
       <a class="more-item" href="#/estate" data-close><span class="app-ico" style="--a:#5fd3b0;--b:#1f8f78">🏠</span><span><b>Property</b><small>Properties, businesses, vehicles, laundering</small></span></a>
       <a class="more-item" href="#/cust" data-close><span class="app-ico" style="--a:#ffd166;--b:#c98a12">🤝</span><span><b>Customers</b><small>What every customer likes, and who's yours</small></span></a>
+      <a class="more-item" href="#/deal" data-close><span class="app-ico" style="--a:#ff8fab;--b:#c2335c">🧢</span><span><b>Dealers</b><small>Where each drug sells best, and who to give each dealer</small></span></a>
       <button class="more-item" data-more="search"><span class="app-ico" style="--a:#7fa8c9;--b:#3d5f7d">🔍</span><span><b>Search</b><small>Find anything in the app</small></span></button>
       <button class="more-item" data-more="help"><span class="app-ico" style="--a:#9aa7b5;--b:#56616e">?</span><span><b>Help, backup & text size</b><small>How to use, what's new</small></span></button>
     </div>
@@ -2518,7 +2657,7 @@
   }
 
   /* ---------------- Swipe between tabs (phones) ---------------- */
-  const SWIPE_ORDER = ['lab', 'mixes', 'crew', 'cust', 'ref', 'prod', 'estate', 'guide'];
+  const SWIPE_ORDER = ['lab', 'mixes', 'crew', 'cust', 'deal', 'ref', 'prod', 'estate', 'guide'];
   let sw = null;
   function noSwipe(el) {
     if (!el || !el.closest || !el.closest('#view')) return true;
